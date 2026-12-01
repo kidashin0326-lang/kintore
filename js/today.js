@@ -33,11 +33,11 @@ window.K = window.K || {};
     } else {
       /* 前回から日が空いた順（まだやっていないメニューが先頭） */
       const list = ms.map(m => ({ m, d: K.lastDate(m.id) })).sort((a, b) => (a.d || '') < (b.d || '') ? -1 : (a.d || '') > (b.d || '') ? 1 : 0);
-      h += list.map(({ m, d }, i) => {
+      h += '<p class="lead">押すとすぐ記録が始まります</p>' + list.map(({ m, d }, i) => {
         const names = m.ex.map(id => S.ex.get(id)).filter(e => e && !e.deleted).map(e => e.name);
         const ago = d ? C.dayDiff(d, today) : null;
         const when = ago == null ? 'まだやっていません' : ago === 0 ? '今日やりました' : `前回 ${ago}日前`;
-        return `<button class="card mcard${i === 0 ? ' next' : ''}" data-start="${m.id}"><div class="hh"><b>${esc(m.name)}</b><span class="pill">${K.P[m.part] || ''}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${i === 0 ? 'おすすめ・' : ''}${when}</p></button>`;
+        return `<button class="card mcard${i === 0 ? ' next' : ''}" data-start="${m.id}"><div class="hh"><b>${esc(m.name)}<span class="pill">${K.P[m.part] || ''}</span></b><span class="stb">始める${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${i === 0 ? 'おすすめ・' : ''}${when}</p></button>`;
       }).join('');
       if (doneToday.length) h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p>`;
     }
@@ -82,7 +82,7 @@ window.K = window.K || {};
   /* ---------- 記録 ---------- */
   function renderSession() {
     const s = ses();
-    $('#s-today').innerHTML = `<header class="top g"><div class="date"><span>${K.dateJP(s.date)}</span><button class="endb" id="endb">おわる</button></div><h1>${esc(s.name)}</h1><div class="prog"><div class="bar"><i id="pbar"></i></div><span id="prog"></span></div></header><div class="scr g" id="list"></div><div class="panel g" id="panel"></div>`;
+    $('#s-today').innerHTML = `<header class="top slim g"><div class="date"><span>${K.dateJP(s.date)}</span><button class="endb" id="endb">おわる</button></div><h1>${esc(s.name)}</h1><div class="prog"><div class="bar"><i id="pbar"></i></div><span id="prog"></span></div></header><div class="scr g" id="list"></div><div class="panel g" id="panel"></div>`;
     draw();
   }
   function draw() {
@@ -105,7 +105,7 @@ window.K = window.K || {};
   function cardIn(it, i) {
     const s = ses(), ex = exOf(it), k = C.kindOf(ex), a = act(it), fin = a < 0, open = i === s.cur;
     const n = it.sets.filter(x => !x.wu), d = n.filter(x => x.done).length;
-    let h = `<section class="ex${open ? ' open' : ''}${fin ? ' fin' : ''}"><button class="exh" data-i="${i}"><span class="exn">${esc(ex.name)}</span><span class="exs">${fin && n.length ? '完了' : d + ' / ' + n.length + ' セット'}</span></button>`;
+    let h = `<section class="ex${open ? ' open' : ''}${fin ? ' fin' : ''}"><button class="exh" data-i="${i}"><span class="exn">${esc(ex.name)}</span><span class="exs">${fin && n.length ? '完了' : d + ' / ' + n.length + ' セット'}${open ? '' : I.go}</span></button>`;
     const c = it.coach;
     if (!open) return h + (fin ? '' : `<p class="peek">${CA[c.t]} ${CT[c.t]}　${esc(c.s)}</p>`) + '</section>';
     const hist = C.histOf(it.ex, S.sessions, s.id);
@@ -121,7 +121,13 @@ window.K = window.K || {};
       return `<li class="set${x.done ? ' done' : ''}${j === a ? ' now' : ''}"><span class="lab">${x.done ? I.check : x.wu ? 'W' : no(it, j)}</span><span class="val">${val(k, x)}${x.wu ? '<span class="wu">ウォームアップ</span>' : ''}</span><span class="right">${mark}${x.done ? `<button class="x" data-j="${j}">取消</button>` : ''}</span></li>`;
     }).join('');
     const canDel = it.sets.some(x => !x.done);
-    return h + `</ol><div class="exf">${k === 'w' ? `<button class="rm" data-act="wu">＋ウォームアップ</button>` : ''}<button class="rm" data-act="add">＋セット</button>${canDel ? '<button class="rm" data-act="del">−セット</button>' : ''}<button class="rm" data-rm="${i}">${I.rm}今日は外す</button></div></section>`;
+    return h + `</ol><div class="exf">${k === 'w' ? `<button class="rm" data-act="wu">＋ウォームアップ</button>` : ''}<button class="rm" data-act="add">＋セット</button>${canDel ? '<button class="rm" data-act="del">−セット</button>' : ''}<button class="rm out" data-rm="${i}">${I.rm}今日は外す</button></div></section>`;
+  }
+  /* 初めての記録の時だけ出す使い方（「わかった」で以後は出さない） */
+  const tipSeen = () => !!S.meta.settings.tip1;
+  function tipCard() {
+    if (tipSeen()) return '';
+    return `<div class="card tip"><b>使い方</b><ul><li>数字は「−」「＋」か、数字を押して直接入力</li><li>下の「セット完了」で記録 → 休憩タイマーが始まります</li><li>種目名を押すと、その種目に切り替え</li><li>左に払うと、その種目を今日は外せます</li></ul><button class="mg" data-tipok>わかった</button></div>`;
   }
   function drawList() {
     const s = ses(); swOpen = null;
@@ -132,13 +138,13 @@ window.K = window.K || {};
       const box = m ? `<button class="nxt" role="checkbox" aria-checked="${!!it.menuOff}" data-offmenu="${i}"><i>${it.menuOff ? I.check : ''}</i>次回の${esc(m.name)}からも外す</button>` : '';
       return `<div class="off${box ? '' : ' solo'}"><span class="offn">${esc(exOf(it).name)}${d ? `<small>${d}セット記録済み・記録は残ります</small>` : ''}${box}</span><button class="mg" data-back="${i}">戻す</button></div>`;
     }).join('')}</div>` : '';
-    $('#list').innerHTML = s.items.map((it, i) => it.off ? '' : card(it, i)).join('') + `<button class="addex" id="addex">${I.plus}種目を追加</button>` + offH;
+    $('#list').innerHTML = tipCard() + s.items.map((it, i) => it.off ? '' : card(it, i)).join('') + `<button class="addex" id="addex">${I.plus}種目を追加</button>` + offH;
   }
 
   /* 下のパネル：入力 / 休憩 / 休憩おわり / 全部おわり */
   const W = v => (String(v).length || 1) + .2 + 'ch';
   function stepper(k, v, u, name) {
-    return `<div class="stp"><button class="pm" data-k="${k}" data-d="-1" aria-label="${name}を減らす">−</button><label class="num"><input id="in-${k}" data-k="${k}" inputmode="${k === 'w' || k === 'km' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" value="${v}" style="width:${W(v)}" aria-label="${name}"><small>${u}</small></label><button class="pm" data-k="${k}" data-d="1" aria-label="${name}を増やす">+</button></div>`;
+    return `<div class="stp"><span class="stl">${name}</span><button class="pm" data-k="${k}" data-d="-1" aria-label="${name}を減らす">−</button><label class="num"><input id="in-${k}" data-k="${k}" inputmode="${k === 'w' || k === 'km' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" value="${v}" style="width:${W(v)}" aria-label="${name}"><small>${u}</small></label><button class="pm" data-k="${k}" data-d="1" aria-label="${name}を増やす">+</button></div>`;
   }
   function nextOf() {
     const s = ses(), it = s.items[s.cur], i = it && !it.off && act(it) >= 0 ? s.cur : nextIdx(s);
@@ -175,7 +181,7 @@ window.K = window.K || {};
   }
   function overPanel(sound) {
     const n = nextOf(), p = $('#panel'); p.className = 'panel g over';
-    p.innerHTML = `<div class="rest"><div class="rl">休憩おわり<span class="ot" id="ot"></span></div>${n ? `<div class="nx">次：${esc(exOf(n.it).name)}・${lbl(n.it, n.j)}</div><div class="nb">${val(kOf(n.it), n.x)}</div>` : ''}<button class="go" id="resume">始める</button></div>`;
+    p.innerHTML = `<div class="rest"><div class="rl">休憩おわり<span class="ot" id="ot"></span></div>${n ? `<div class="nx">次：${esc(exOf(n.it).name)}・${lbl(n.it, n.j)}</div><div class="nb">${val(kOf(n.it), n.x)}</div>` : ''}<button class="go" id="resume">次のセットへ</button></div>`;
     if (sound) K.beep();
     ticking = false; clearInterval(tmr); tmr = setInterval(tick, 500); tick(); K.placeToast();
   }
@@ -362,6 +368,7 @@ window.K = window.K || {};
       if (Date.now() - swJust < 400 && b.closest('.exw')) return;
       if (b.id === 'endb' || b.dataset.fin != null) { finish(); return; }
       if (b.id === 'addex') { openAdd(); return; }
+      if (b.dataset.tipok != null) { S.meta.settings.tip1 = 1; K.saveMeta('settings'); const t = b.closest('.tip'); if (t) t.remove(); return; }
       if (b.dataset.back != null) { restore(+b.dataset.back); return; }
       if (b.dataset.offmenu != null) { toggleMenuOff(+b.dataset.offmenu); drawList(); return; }
       if (b.classList.contains('pm')) { if (ev.detail === 0) bump(b.dataset.k, +b.dataset.d); return; }
@@ -396,6 +403,8 @@ window.K = window.K || {};
       if (k === 'w') x.w = Math.max(0, C.r2(v)); else if (k === 'km') x.km = Math.max(0, C.r2(v)); else if (k === 'r') x.r = Math.max(1, Math.round(v)); else x.s = Math.max(1, Math.round(v));
       fwd(it, x, k); drawList(); saveSoon();
     });
+    /* 数字を押したら中身を全部選ぶ（消さずにそのまま打ち直せる） */
+    root.addEventListener('focusin', ev => { const t = ev.target; if (t.dataset && t.dataset.k && t.select) setTimeout(() => { try { t.select(); t.setSelectionRange(0, t.value.length); } catch (_) {} }, 0); });
     root.addEventListener('change', ev => { const t = ev.target; if (t.dataset && t.dataset.k) setIn(t.dataset.k); });
     root.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.k) ev.target.blur(); });
 
