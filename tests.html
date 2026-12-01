@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コーチ計算のテスト</title>
+<style>body{background:#060912;color:#EAF2FF;font:15px/1.6 system-ui,sans-serif;padding:16px}.ok{color:#3DEBFF}.ng{color:#FFB23F;font-weight:700}h1{font-size:22px}</style>
+</head>
+<body>
+<h1>コーチ計算のテスト</h1>
+<p id="sum"></p>
+<ol id="out"></ol>
+<script src="js/catalog.js"></script>
+<script src="js/coach.js"></script>
+<script>
+const C = K.coach, res = [];
+const eq = (name, got, want) => res.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got, want });
+const ex = (type, o = {}) => ({ id: 'x', name: 'テスト', part: 'chest', type, step: K.TY[type].step || null, target: null, ...o });
+/* 回をつくる：sess('2026-11-20', [[60,8],[60,8]]) 。wu=ウォームアップ */
+let n = 0;
+const W = (w, r, o = {}) => ({ w, r, done: 1, ...o });
+const sess = (date, sets, exId = 'x') => ({ id: 's' + (++n), date, startedAt: n, items: [{ ex: exId, sets }] });
+const H = (...ss) => C.histOf('x', ss);
+const T = '2026-12-01';
+
+/* 1. 記録なし → 初回 */
+eq('記録なし→初回', C.suggest(ex('bb'), [], T).t, 'new');
+eq('初回のバーベルは20kg×3セット', C.suggest(ex('bb'), [], T).sets, [{ w: 20, r: 10 }, { w: 20, r: 10 }, { w: 20, r: 10 }]);
+
+/* 2. 全セット目標以上 → +刻み */
+let s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-28', [W(60, 8), W(60, 8), W(60, 9)])), T);
+eq('全セット達成→+2.5kg', [s.t, s.s, s.sets.length, s.sets[0]], ['up', '62.5kg', 3, { w: 62.5, r: 8 }]);
+
+/* 3. 1セット届かない → 据え置き */
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-28', [W(60, 8), W(60, 8), W(60, 7)])), T);
+eq('1セット届かず→同じ重さ', [s.t, s.s], ['keep', '60kg']);
+
+/* 4. 3回連続で同じ重さ・届かず → 1割下げ（刻みで切り捨て） */
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-20', [W(60, 7)]), sess('2026-11-24', [W(60, 6)]), sess('2026-11-28', [W(60, 7)])), T);
+eq('3回伸び悩み 60kg→55kg', [s.t, s.s], ['down', '55kg']);
+s = C.suggest(ex('db', { target: 10 }), H(sess('2026-11-20', [W(10, 7)]), sess('2026-11-24', [W(10, 6)]), sess('2026-11-28', [W(10, 7)])), T);
+eq('ダンベル10kg→8kg（最低でも刻み1つ）', s.s, '8kg');
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-20', [W(22.5, 7)]), sess('2026-11-24', [W(22.5, 6)]), sess('2026-11-28', [W(22.5, 7)])), T);
+eq('22.5kg→20kg（小数のずれなし）', s.s, '20kg');
+s = C.suggest(ex('bb', { target: 5 }), H(sess('2026-11-20', [W(102.5, 4)]), sess('2026-11-24', [W(102.5, 4)]), sess('2026-11-28', [W(102.5, 4)])), T);
+eq('102.5kg→92.5kg（10.25→10）', s.s, '92.5kg');
+s = C.suggest(ex('mc', { target: 10 }), H(sess('2026-11-20', [W(5, 7)]), sess('2026-11-24', [W(5, 6)]), sess('2026-11-28', [W(5, 7)])), T);
+eq('5kg→0kg（0未満にしない）', s.s, '0kg');
+
+/* 5. 3回のうち重さが違う・1回でも達成 → 下げない */
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-20', [W(57.5, 7)]), sess('2026-11-24', [W(60, 6)]), sess('2026-11-28', [W(60, 7)])), T);
+eq('重さが違う回が混じる→据え置き', s.t, 'keep');
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-24', [W(60, 7)]), sess('2026-11-28', [W(60, 7)])), T);
+eq('2回だけ→据え置き', s.t, 'keep');
+
+/* 6. ウォームアップは数えない */
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-28', [W(40, 3, { wu: 1 }), W(60, 8), W(60, 8)])), T);
+eq('ウォームアップ除外→上げる・2セット', [s.t, s.sets.length], ['up', 2]);
+
+/* 7. その日の重さ＝一番重いセット。軽いセットは判定に入れない */
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-28', [W(60, 8), W(60, 8), W(50, 6)])), T);
+eq('軽いセットで届かなくても→上げる', [s.t, s.s], ['up', '62.5kg']);
+
+/* 8. 2週間空き */
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-17', [W(60, 8), W(60, 8)])), T);
+eq('14日空き→様子見', [s.t, s.s, s.sets], ['keep', '60kg', [{ w: 60, r: 8 }, { w: 60, r: 8 }]]);
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-18', [W(60, 8), W(60, 8)])), T);
+eq('13日空き→いつも通り上げる', s.t, 'up');
+eq('月またぎの日数', C.dayDiff('2026-02-27', '2026-03-02'), 3);
+eq('年またぎの日数', C.dayDiff('2026-12-30', '2027-01-02'), 3);
+
+/* 9. 自重・時間・距離 */
+s = C.suggest(ex('bw'), H(sess('2026-11-28', [{ r: 8, done: 1 }, { r: 6, done: 1 }])), T);
+eq('自重→各セット+1回', s.sets, [{ r: 9 }, { r: 7 }]);
+s = C.suggest(ex('tm'), H(sess('2026-11-28', [{ s: 60, done: 1 }, { s: 50, done: 1 }])), T);
+eq('時間→+10秒', [s.sets, s.s], [[{ s: 70 }, { s: 60 }], '70秒']);
+s = C.suggest(ex('ds'), H(sess('2026-11-28', [{ km: 3.2, done: 1 }])), T);
+eq('距離→+0.5km', [s.sets, s.s], [[{ km: 3.7 }], '3.7km']);
+
+/* 10. 目標回数 */
+eq('目標未設定→初回の最初の本番セットの回数', C.targetOf(ex('bb'), H(sess('2026-11-20', [W(40, 5, { wu: 1 }), W(60, 6)]), sess('2026-11-24', [W(60, 8)]))), 6);
+s = C.suggest(ex('bb', { target: 10 }), H(sess('2026-11-28', [W(60, 8, { tg: 8 }), W(60, 8, { tg: 8 })])), T);
+eq('その日の目標(tg)で判定', s.t, 'up');
+
+/* 11. 前回＝一番新しい日。終わっていないセットは数えない */
+s = C.suggest(ex('bb', { target: 8 }), H(sess('2026-11-28', [W(60, 8), { w: 60, r: 8 }]), sess('2026-11-24', [W(55, 8), W(55, 8), W(55, 8)])), T);
+eq('前回は11/28・1セット', [s.s, s.sets.length], ['62.5kg', 1]);
+eq('前回の文', C.setsText('w', [W(60, 8), W(60, 8), W(57.5, 10)]), '60kg × 8・8 / 57.5kg × 10');
+
+/* 12. 自己ベスト */
+const ph = H(sess('2026-11-28', [W(60, 8), W(60, 8)]));
+eq('初回は出さない', C.prCheck(ex('bb'), [], [], W(100, 1)), null);
+eq('最高重量', C.prCheck(ex('bb'), ph, [], W(62.5, 3)).label, '最高重量');
+eq('同じ重さ・回数増→推定最大', C.prCheck(ex('bb'), ph, [], W(60, 10)).label, '推定最大重量');
+eq('11回以上は推定に使わない', C.prCheck(ex('bb'), ph, [], W(60, 12)), null);
+eq('今日の前のセットも比べる', C.prCheck(ex('bb'), ph, [W(62.5, 3)], W(62.5, 2)), null);
+eq('ウォームアップは出さない', C.prCheck(ex('bb'), ph, [], W(80, 1, { wu: 1 })), null);
+eq('自重の最高回数', C.prCheck(ex('bw'), H(sess('2026-11-28', [{ r: 8, done: 1 }])), [], { r: 9 }).label, '最高回数');
+eq('小さな勝ち', C.win(ex('bb'), ph, W(62.5, 8)), '前回比 +2.5kg');
+
+/* 13. 自動で締める */
+eq('6時間たったら締める', C.isStale({ status: 'open', lastAt: 0 }, 6 * 3600e3), true);
+eq('5時間なら締めない', C.isStale({ status: 'open', lastAt: 0 }, 5 * 3600e3), false);
+
+const ng = res.filter(r => !r.ok);
+document.getElementById('sum').innerHTML = ng.length ? `<span class="ng">${ng.length}件 失敗</span> / ${res.length}件` : `<span class="ok">全${res.length}件 合格</span>`;
+document.getElementById('out').innerHTML = res.map(r => `<li class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '○' : '×'} ${r.name}${r.ok ? '' : `<br>結果 ${JSON.stringify(r.got)}<br>期待 ${JSON.stringify(r.want)}`}</li>`).join('');
+document.title = ng.length ? 'NG' : 'OK';
+</script>
+</body>
+</html>

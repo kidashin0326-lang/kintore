@@ -1,0 +1,60 @@
+/* 保存庫（IndexedDB＝ブラウザ内の保存庫）。起動時に全部読み、変更は1件ずつ書き込む */
+window.K = window.K || {};
+(() => {
+  const NAME = 'kintore', VER = 1;
+  const STORES = ['meta', 'exercises', 'menus', 'sessions'];
+  let db = null;
+
+  function open() {
+    return new Promise((ok, ng) => {
+      const r = indexedDB.open(NAME, VER);
+      r.onupgradeneeded = e => {
+        const d = r.result;
+        /* 版1：最初の形。版を上げる時はここに「oldVersion < 2 なら…」を足して移し替える */
+        if (e.oldVersion < 1) {
+          d.createObjectStore('meta', { keyPath: 'k' });
+          d.createObjectStore('exercises', { keyPath: 'id' });
+          d.createObjectStore('menus', { keyPath: 'id' });
+          d.createObjectStore('sessions', { keyPath: 'id' });
+        }
+      };
+      r.onsuccess = () => {
+        db = r.result;
+        /* 新しい版が開かれたら、古い画面は閉じて読み直す */
+        db.onversionchange = () => { db.close(); location.reload(); };
+        ok(db);
+      };
+      r.onerror = () => ng(r.error);
+      r.onblocked = () => ng(new Error('ほかの画面が保存庫を使っています。アプリを閉じて開き直してください'));
+    });
+  }
+  const done = t => new Promise((ok, ng) => {
+    t.oncomplete = () => ok();
+    t.onerror = () => ng(t.error);
+    t.onabort = () => ng(t.error || new Error('保存が中断されました'));
+  });
+  async function all(store) {
+    const t = db.transaction(store), r = t.objectStore(store).getAll();
+    await done(t); return r.result;
+  }
+  /* 書き込み。iPhoneで長く裏に回すと接続が切れることがあるので、失敗したら開き直して1回だけやり直す */
+  async function write(store, fn) {
+    try { const t = db.transaction(store, 'readwrite'); fn(t.objectStore(store)); return await done(t); }
+    catch (e) {
+      try { db.close(); } catch (_) { }
+      await open();
+      const t = db.transaction(store, 'readwrite'); fn(t.objectStore(store)); return done(t);
+    }
+  }
+  const put = (store, v) => write(store, os => os.put(v));
+  const del = (store, id) => write(store, os => os.delete(id));
+  /* 全部を1回の処理で入れ替える。途中で失敗したら何も変わらない */
+  async function replaceAll(data) {
+    const t = db.transaction(STORES, 'readwrite');
+    STORES.forEach(s => { const os = t.objectStore(s); os.clear(); (data[s] || []).forEach(v => os.put(v)); });
+    return done(t);
+  }
+  async function dump() { const o = {}; for (const s of STORES) o[s] = await all(s); return o; }
+
+  K.db = { open, all, put, del, replaceAll, dump, STORES, SCHEMA: VER };
+})();

@@ -1,0 +1,437 @@
+/* 今日の画面：メニューを選ぶ → 記録（見本B） */
+window.K = window.K || {};
+(() => {
+  const C = K.coach, S = K.S, $ = K.$, esc = K.esc, I = K.I, f = K.f;
+  const CT = { up: '上げる', keep: '据え置き', down: '下げる', new: '初回' };
+  const CA = { up: '↑', keep: '＝', down: '↓', new: '＋' };
+  const U = C.U;
+  let tmr = 0, ticking = false, swOpen = null, swJust = 0, swS = null, rep = 0, repT = 0, saveT = 0;
+
+  const ses = () => S.cur;
+  const exOf = it => S.ex.get(it.ex) || { id: it.ex, name: '（消えた種目）', type: 'bw', part: 'core' };
+  const kOf = it => C.kindOf(exOf(it));
+  const act = it => it.sets.findIndex(s => !s.done);
+  const no = (it, j) => it.sets.slice(0, j + 1).filter(x => !x.wu).length;
+  const lbl = (it, j) => it.sets[j].wu ? 'ウォームアップ' : no(it, j) + 'セット目';
+  const val = (k, s) => k === 'w' ? `${f(s.w)}<small>kg</small>× ${s.r}<small>回</small>` : k === 'b' ? `${s.r}<small>回</small>` : k === 'd' ? `${f(s.km)}<small>km</small>` : `${s.s}<small>秒</small>`;
+  const live = s => s.items.filter(it => !it.off);
+  const allDone = s => live(s).every(it => act(it) < 0);
+  const nextIdx = s => s.items.findIndex(it => !it.off && act(it) >= 0);
+  const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(() => { if (ses()) K.saveSes(ses()); }, 400); };
+  const save = () => { clearTimeout(saveT); K.saveSes(ses()); };
+
+  /* ---------- メニューを選ぶ ---------- */
+  function renderStart() {
+    stopTick(); K.wake(false);
+    const today = C.ymd(), ms = S.menus;
+    const doneToday = S.sessions.filter(s => s.date === today && s.status === 'done' && K.hasDone(s));
+    let h = `<header class="top g"><div class="date"><span>${K.dateJP(today)}</span></div><h1>${ms.length ? 'どれを始める？' : 'まずメニューを作ろう'}</h1></header><div class="scr g">`;
+    if (!ms.length) {
+      h += `<p class="lead">「胸の日」のように、よくやる種目の組み合わせを保存しておくと、ワンタップで始められます。</p>
+        <div class="card"><div class="hh"><b>ひな形から作る</b></div><p class="note">${K.TEMPLATES.map(t => esc(t.name)).join('・')}の3つ。種目はあとで自由に変えられます</p><button class="go" data-tpl>${I.check}3つまとめて作る</button></div>
+        <button class="addex" data-mine>${I.plus}自分で作る</button>`;
+    } else {
+      /* 前回から日が空いた順（まだやっていないメニューが先頭） */
+      const list = ms.map(m => ({ m, d: K.lastDate(m.id) })).sort((a, b) => (a.d || '') < (b.d || '') ? -1 : (a.d || '') > (b.d || '') ? 1 : 0);
+      h += list.map(({ m, d }, i) => {
+        const names = m.ex.map(id => S.ex.get(id)).filter(e => e && !e.deleted).map(e => e.name);
+        const ago = d ? C.dayDiff(d, today) : null;
+        const when = ago == null ? 'まだやっていません' : ago === 0 ? '今日やりました' : `前回 ${ago}日前`;
+        return `<button class="card mcard${i === 0 ? ' next' : ''}" data-start="${m.id}"><div class="hh"><b>${esc(m.name)}</b><span class="pill">${K.P[m.part] || ''}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${i === 0 ? 'おすすめ・' : ''}${when}</p></button>`;
+      }).join('');
+      if (doneToday.length) h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p>`;
+    }
+    $('#s-today').innerHTML = h + '</div>';
+  }
+
+  function makeTemplates() {
+    const now = Date.now();
+    K.TEMPLATES.forEach((t, i) => {
+      const m = { id: K.rid('m'), name: t.name, part: t.part, ex: t.ex.filter(x => S.ex.has(x)), at: now + i };
+      S.menus.push(m); K.saveMenu(m);
+    });
+    render();
+    K.toast('3つのメニューを作りました。設定からいつでも変えられます');
+  }
+
+  /* 1種目ぶんの今日の記録欄をつくる（コーチの提案入り） */
+  function mkItem(exId, s) {
+    const ex = S.ex.get(exId), hist = C.histOf(exId, S.sessions, s.id), sg = C.suggest(ex, hist, s.date), w = C.kindOf(ex) === 'w';
+    return { ex: exId, off: false, coach: { t: sg.t, m: sg.m, s: sg.s, last: sg.last }, sets: sg.sets.map(x => ({ ...x, ...(w ? { tg: sg.tg } : {}), done: 0 })) };
+  }
+  function start(m) {
+    if (ses()) return;
+    const now = Date.now(), s = { id: 's' + now, date: C.ymd(), menuId: m.id, name: m.name, part: m.part, status: 'open', startedAt: now, endedAt: 0, lastAt: now, restEnd: 0, restTot: 0, cur: 0, items: [] };
+    s.items = m.ex.filter(x => { const e = S.ex.get(x); return e && !e.deleted; }).map(x => mkItem(x, s));
+    S.sessions.push(s); S.cur = s; K.saveSes(s); K.audio(); K.wake(true);
+    render();
+  }
+  function finish() {
+    const s = ses(); if (!s) return;
+    clearTimeout(saveT); stopTick(); K.wake(false);
+    s.restEnd = 0; S.cur = null;
+    if (!K.hasDone(s)) {
+      S.sessions.splice(S.sessions.indexOf(s), 1); K.delSes(s.id); render();
+      K.toast('記録なしで閉じました', () => { if (S.cur) return; s.status = 'open'; S.sessions.push(s); S.cur = s; K.saveSes(s); K.wake(true); render(); });
+      return;
+    }
+    s.status = 'done'; s.endedAt = Date.now(); K.saveSes(s); render();
+    K.toast('おつかれさまでした。記録しました', () => { if (S.cur) return; s.status = 'open'; s.endedAt = 0; S.cur = s; K.saveSes(s); K.wake(true); render(); });
+  }
+
+  /* ---------- 記録 ---------- */
+  function renderSession() {
+    const s = ses();
+    $('#s-today').innerHTML = `<header class="top g"><div class="date"><span>${K.dateJP(s.date)}</span><button class="endb" id="endb">おわる</button></div><h1>${esc(s.name)}</h1><div class="prog"><div class="bar"><i id="pbar"></i></div><span id="prog"></span></div></header><div class="scr g" id="list"></div><div class="panel g" id="panel"></div>`;
+    draw();
+  }
+  function draw() {
+    const s = ses(); if (!s) return;
+    fixCur(s);
+    const lv = live(s), fin = lv.filter(it => act(it) < 0).length;
+    $('#prog').textContent = `${fin} / ${lv.length} 種目`;
+    $('#pbar').style.width = (lv.length ? fin / lv.length * 100 : 0) + '%';
+    drawList(); panel();
+  }
+  /* 今の種目が外れていたら、残りのある種目へ */
+  function fixCur(s) {
+    const it = s.items[s.cur];
+    if (!it || it.off) { const n = nextIdx(s); s.cur = n >= 0 ? n : Math.max(0, s.items.findIndex(x => !x.off)); }
+  }
+
+  function card(it, i) {
+    return `<div class="exw" data-w="${i}"><button class="swx" data-rm="${i}" tabindex="-1" aria-hidden="true">${I.rm}<span class="s1">外す</span><span class="s2">離すと外す</span></button>${cardIn(it, i)}</div>`;
+  }
+  function cardIn(it, i) {
+    const s = ses(), ex = exOf(it), k = C.kindOf(ex), a = act(it), fin = a < 0, open = i === s.cur;
+    const n = it.sets.filter(x => !x.wu), d = n.filter(x => x.done).length;
+    let h = `<section class="ex${open ? ' open' : ''}${fin ? ' fin' : ''}"><button class="exh" data-i="${i}"><span class="exn">${esc(ex.name)}</span><span class="exs">${fin && n.length ? '完了' : d + ' / ' + n.length + ' セット'}</span></button>`;
+    const c = it.coach;
+    if (!open) return h + (fin ? '' : `<p class="peek">${CA[c.t]} ${CT[c.t]}　${esc(c.s)}</p>`) + '</section>';
+    const hist = C.histOf(it.ex, S.sessions, s.id);
+    const tg = k === 'w' ? (ex.target || (it.sets.find(x => x.tg) || {}).tg || null) : null;
+    h += `<p class="coach c-${c.t}">${I[c.t]}<span><b>${CT[c.t]}</b>${esc(c.m)}</span></p>`;
+    h += `<div class="lastr"><span>${c.last ? '前回 ' + esc(c.last) : '前回の記録なし'}</span>${k === 'w' && tg ? `<span class="tgr">目標<button class="tgb" data-tg="-1" aria-label="目標回数を減らす">−</button><b>${tg}回</b><button class="tgb" data-tg="1" aria-label="目標回数を増やす">＋</button></span>` : ''}</div><ol class="sets">`;
+    h += it.sets.map((x, j) => {
+      let mark = '';
+      if (x.done && !x.wu) {
+        const pr = C.prCheck(ex, hist, it.sets.slice(0, j), x);
+        mark = pr ? '<span class="prc">自己ベスト</span>' : (w => w ? `<span class="win">${w}</span>` : '')(C.win(ex, hist, x));
+      }
+      return `<li class="set${x.done ? ' done' : ''}${j === a ? ' now' : ''}"><span class="lab">${x.done ? I.check : x.wu ? 'W' : no(it, j)}</span><span class="val">${val(k, x)}${x.wu ? '<span class="wu">ウォームアップ</span>' : ''}</span><span class="right">${mark}${x.done ? `<button class="x" data-j="${j}">取消</button>` : ''}</span></li>`;
+    }).join('');
+    const canDel = it.sets.some(x => !x.done);
+    return h + `</ol><div class="exf">${k === 'w' ? `<button class="rm" data-act="wu">＋ウォームアップ</button>` : ''}<button class="rm" data-act="add">＋セット</button>${canDel ? '<button class="rm" data-act="del">−セット</button>' : ''}<button class="rm" data-rm="${i}">${I.rm}今日は外す</button></div></section>`;
+  }
+  function drawList() {
+    const s = ses(); swOpen = null;
+    const m = K.menuOf(s.menuId);
+    const offs = s.items.map((it, i) => [it, i]).filter(([it]) => it.off);
+    const offH = offs.length ? `<div class="offs"><div class="offh">今日は外した種目</div>${offs.map(([it, i]) => {
+      const d = it.sets.filter(x => x.done && !x.wu).length;
+      const box = m ? `<button class="nxt" role="checkbox" aria-checked="${!!it.menuOff}" data-offmenu="${i}"><i>${it.menuOff ? I.check : ''}</i>次回の${esc(m.name)}からも外す</button>` : '';
+      return `<div class="off${box ? '' : ' solo'}"><span class="offn">${esc(exOf(it).name)}${d ? `<small>${d}セット記録済み・記録は残ります</small>` : ''}${box}</span><button class="mg" data-back="${i}">戻す</button></div>`;
+    }).join('')}</div>` : '';
+    $('#list').innerHTML = s.items.map((it, i) => it.off ? '' : card(it, i)).join('') + `<button class="addex" id="addex">${I.plus}種目を追加</button>` + offH;
+  }
+
+  /* 下のパネル：入力 / 休憩 / 休憩おわり / 全部おわり */
+  const W = v => (String(v).length || 1) + .2 + 'ch';
+  function stepper(k, v, u, name) {
+    return `<div class="stp"><button class="pm" data-k="${k}" data-d="-1" aria-label="${name}を減らす">−</button><label class="num"><input id="in-${k}" data-k="${k}" inputmode="${k === 'w' || k === 'km' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" value="${v}" style="width:${W(v)}" aria-label="${name}"><small>${u}</small></label><button class="pm" data-k="${k}" data-d="1" aria-label="${name}を増やす">+</button></div>`;
+  }
+  function nextOf() {
+    const s = ses(), it = s.items[s.cur], i = it && !it.off && act(it) >= 0 ? s.cur : nextIdx(s);
+    if (i < 0) return null; const n = s.items[i], j = act(n); return { it: n, j, x: n.sets[j] };
+  }
+  function panel() {
+    const s = ses(), p = $('#panel'); p.className = 'panel g';
+    if (s.restEnd) {
+      if (Date.now() < s.restEnd) { restPanel(); return; }
+      overPanel(false); return;
+    }
+    stopTick();
+    const it = s.items[s.cur];
+    if (!it || it.off) { p.innerHTML = '<div class="alldone"><b>種目がありません</b><span>「＋ 種目を追加」から足せます</span></div><button class="go" data-fin>おわる</button>'; K.placeToast(); return; }
+    const a = act(it);
+    if (a < 0) {
+      if (allDone(s)) p.innerHTML = `<div class="alldone"><b>全種目おわり</b><span>おつかれさまでした。記録は1セットごとに保存済みです</span></div><button class="go" data-fin>${I.check}おわる</button>`;
+      else p.innerHTML = `<div class="alldone"><b>${esc(exOf(it).name)} 完了</b><span>セットを足すときは「＋セット」</span></div><button class="go" data-next>次の種目へ</button>`;
+      K.placeToast(); return;
+    }
+    const x = it.sets[a], k = kOf(it);
+    const st = { w: () => stepper('w', f(x.w), 'kg', '重さ') + stepper('r', x.r, '回', '回数'), b: () => stepper('r', x.r, '回', '回数'), t: () => stepper('s', x.s, '秒', '秒数'), d: () => stepper('km', f(x.km), 'km', '距離') };
+    p.innerHTML = `<div class="ph"><b>${esc(exOf(it).name)}</b><span>${lbl(it, a)}</span></div>` + st[k]() + `<button class="go" id="go">${I.check}セット完了</button>`;
+    K.placeToast();
+  }
+  function nextDesc() {
+    const n = nextOf();
+    return n ? `次：${esc(exOf(n.it).name)}　${lbl(n.it, n.j)}　${val(kOf(n.it), n.x)}` : 'これで全種目おわり';
+  }
+  function restPanel() {
+    const p = $('#panel');
+    p.innerHTML = `<div class="rest"><div class="rl">休憩中</div><div class="rt" id="rt"></div><div class="rbar"><i id="rbar"></i></div><div class="rn">${nextDesc()}</div><div class="rb"><button class="sec" id="plus">+30秒</button><button class="sec" id="skip">スキップ</button></div></div>`;
+    ticking = true; clearInterval(tmr); tmr = setInterval(tick, 250); tick(); K.placeToast();
+  }
+  function overPanel(sound) {
+    const n = nextOf(), p = $('#panel'); p.className = 'panel g over';
+    p.innerHTML = `<div class="rest"><div class="rl">休憩おわり<span class="ot" id="ot"></span></div>${n ? `<div class="nx">次：${esc(exOf(n.it).name)}・${lbl(n.it, n.j)}</div><div class="nb">${val(kOf(n.it), n.x)}</div>` : ''}<button class="go" id="resume">始める</button></div>`;
+    if (sound) K.beep();
+    ticking = false; clearInterval(tmr); tmr = setInterval(tick, 500); tick(); K.placeToast();
+  }
+  const mmss = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  function tick() {
+    const s = ses(); if (!s || !s.restEnd || S.tab !== 'today') { stopTick(); return; }
+    const left = s.restEnd - Date.now();
+    if (left > 0) {
+      const rt = $('#rt'), b = $('#rbar');
+      if (!rt) { panel(); return; }
+      rt.textContent = mmss(Math.ceil(left / 1000));
+      if (b) b.style.width = Math.min(100, left / (s.restTot || 1) * 100) + '%';
+      return;
+    }
+    if (ticking) { overPanel(true); return; }
+    const o = $('#ot'); if (o) o.textContent = '+' + mmss(Math.floor(-left / 1000));
+    else overPanel(false);
+  }
+  function stopTick() { clearInterval(tmr); tmr = 0; ticking = false; }
+  function endRest() { const s = ses(); s.restEnd = 0; stopTick(); save(); panel(); }
+
+  /* 数字を変える */
+  function cur() { const s = ses(), it = s && s.items[s.cur]; if (!it) return {}; const a = act(it); return { s, it, x: a >= 0 ? it.sets[a] : null, a }; }
+  function setIn(k) {
+    const { it, x } = cur(), el = $('#in-' + k); if (!x || !el) return;
+    const v = k === 'w' ? f(x.w) : k === 'km' ? f(x.km) : k === 'r' ? x.r : x.s; el.value = v; el.style.width = W(v); drawList();
+  }
+  /* 本番セットで重さを変えたら、残りの本番セットにも入れる。初回は回数なども同じに */
+  function fwd(it, x, k) {
+    if (x.wu || !(k === 'w' || it.coach.t === 'new')) return;
+    it.sets.forEach(y => { if (!y.done && !y.wu && y !== x) y[k] = x[k]; });
+  }
+  function bump(k, d) {
+    const { it, x } = cur(); if (!x) return;
+    const step = C.stepOf(exOf(it));
+    if (k === 'w') x.w = Math.max(0, C.r2(x.w + d * step));
+    if (k === 'r') x.r = Math.max(1, x.r + d);
+    if (k === 's') x.s = Math.max(5, x.s + d * 5);
+    if (k === 'km') x.km = Math.max(.1, C.r2(x.km + d * .5));
+    fwd(it, x, k); setIn(k); saveSoon();
+  }
+
+  /* セット完了 */
+  function complete() {
+    K.audio();
+    const s = ses(), ci = s.cur, it = s.items[ci]; if (!it) return;
+    const a = act(it); if (a < 0) return;
+    const el = document.activeElement; if (el && el.dataset && el.dataset.k) el.blur();
+    const x = it.sets[a], ex = exOf(it), k = C.kindOf(ex);
+    x.done = 1; x.at = Date.now(); s.lastAt = x.at;
+    /* 初回：最初の本番セットの回数を、この種目の目標回数にする */
+    let setTg = false;
+    if (k === 'w' && !x.wu && !ex.target && S.ex.has(ex.id)) {
+      ex.target = x.r; setTg = true; it.sets.forEach(y => { if (!y.tg) y.tg = x.r; }); K.saveEx(ex);
+    }
+    const hist = C.histOf(it.ex, S.sessions, s.id), pr = C.prCheck(ex, hist, it.sets.slice(0, a), x);
+    if (act(it) < 0) { const n = nextIdx(s); if (n >= 0) s.cur = n; }
+    const all = allDone(s);
+    s.restTot = (S.meta.settings.restSec || 90) * 1000;
+    s.restEnd = all ? 0 : Date.now() + s.restTot;
+    stopTick(); save();
+    const after = () => {
+      draw();
+      K.toast(`${ex.name}の${lbl(it, a)}を記録`, () => {
+        if (ses() !== s) return;
+        x.done = 0; delete x.at; if (setTg) { ex.target = null; K.saveEx(ex); }
+        s.restEnd = 0; s.cur = ci; save(); draw();
+      });
+    };
+    drawList();
+    if (pr) K.showPR(ex, pr, after); else after();
+  }
+
+  /* 種目を今日だけ外す／戻す */
+  function removeToday(i) {
+    const s = ses(), it = s.items[i]; if (!it || it.off) return;
+    it.off = true; if (s.cur === i) { const n = nextIdx(s); s.cur = n >= 0 ? n : s.cur; }
+    save(); draw();
+    K.toast(`${exOf(it).name}を今日は外しました`, () => restore(i));
+  }
+  function restore(i) {
+    const s = ses(), it = s && s.items[i]; if (!it || !it.off) return;
+    it.off = false;
+    if (it.menuOff) toggleMenuOff(i);
+    const c = s.items[s.cur]; if (!c || c.off || act(c) < 0) s.cur = i;
+    save(); draw();
+    const w = document.querySelector(`#list .exw[data-w="${i}"]`);
+    if (w) { w.classList.add('hi'); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  /* 「次回の〇〇からも外す」：メニューから抜く／元の位置へ戻す */
+  function toggleMenuOff(i) {
+    const s = ses(), it = s.items[i], m = K.menuOf(s.menuId); if (!m) return;
+    if (!it.menuOff) {
+      const at = m.ex.indexOf(it.ex); if (at >= 0) { m.ex.splice(at, 1); it.menuAt = at; }
+      it.menuOff = true;
+    } else {
+      if (!m.ex.includes(it.ex)) m.ex.splice(Math.min(it.menuAt == null ? m.ex.length : it.menuAt, m.ex.length), 0, it.ex);
+      it.menuOff = false;
+    }
+    K.saveMenu(m); save();
+  }
+  function slideOut(i, w) {
+    if (!w) { removeToday(i); return; }
+    if (w.dataset.bye) return; w.dataset.bye = 1;
+    w.style.height = w.offsetHeight + 'px'; void w.offsetHeight; w.classList.add('bye');
+    setTimeout(() => removeToday(i), 200);
+  }
+
+  /* 種目を足す（追加シートから） */
+  function addEx(exId, keep) {
+    const s = ses(); if (!s) return;
+    const m = K.menuOf(s.menuId), pc = s.cur;
+    let i = s.items.findIndex(x => x.ex === exId), made = false;
+    if (i >= 0) { if (s.items[i].off) { s.items[i].off = false; } }
+    else { s.items.push(mkItem(exId, s)); i = s.items.length - 1; made = true; }
+    s.cur = i;
+    let toMenu = false;
+    if (keep && m && !m.ex.includes(exId)) { m.ex.push(exId); K.saveMenu(m); toMenu = true; }
+    save(); draw();
+    const w = document.querySelector(`#list .exw[data-w="${i}"]`); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const ex = S.ex.get(exId);
+    K.toast(`${ex.name}を追加${toMenu ? `（次回も${m.name}に）` : ''}`, () => {
+      if (ses() !== s) return;
+      const k = s.items.findIndex(x => x.ex === exId);
+      if (k >= 0) { if (made && !s.items[k].sets.some(x => x.done)) s.items.splice(k, 1); else s.items[k].off = true; }
+      if (toMenu) { const j = m.ex.lastIndexOf(exId); if (j >= 0) m.ex.splice(j, 1); K.saveMenu(m); }
+      s.cur = pc < s.items.length ? pc : 0; save(); draw();
+    });
+  }
+  function openAdd() {
+    const s = ses(), m = K.menuOf(s.menuId);
+    K.sheet.open({
+      mode: 'add', part: s.part || 'all', have: new Set(s.items.filter(x => !x.off).map(x => x.ex)),
+      keepLabel: m ? `次回からも${m.name}に入れる` : null,
+      onPick: (id, keep) => addEx(id, keep)
+    });
+  }
+
+  /* セットを足す・減らす・ウォームアップ */
+  function setOp(op) {
+    const s = ses(), it = s.items[s.cur]; if (!it) return;
+    const k = kOf(it), ex = exOf(it);
+    if (op === 'add') {
+      const src = [...it.sets].reverse().find(x => !x.wu) || it.sets[it.sets.length - 1] || C.blank(ex, ex.target);
+      const y = { w: src.w, r: src.r, s: src.s, km: src.km, tg: src.tg, done: 0 };
+      Object.keys(y).forEach(key => y[key] === undefined && delete y[key]);
+      it.sets.push(y);
+    } else if (op === 'del') {
+      let j = -1; for (let q = it.sets.length - 1; q >= 0; q--) if (!it.sets[q].done) { j = q; break; }
+      if (j < 0) return;
+      const y = it.sets.splice(j, 1)[0];
+      save(); draw();
+      K.toast('セットを1つ減らしました', () => { if (ses() !== s) return; it.sets.splice(j, 0, y); save(); draw(); });
+      return;
+    } else if (op === 'wu' && k === 'w') {
+      const a = act(it), at = a < 0 ? it.sets.length : a, ref = it.sets[at] || it.sets[it.sets.length - 1] || { w: 20, r: 10 };
+      const step = C.stepOf(ex), w = Math.max(0, Math.round(ref.w * 0.5 / step) * step);
+      it.sets.splice(at, 0, { w: C.r2(w), r: ref.r || 10, wu: 1, done: 0 });
+    }
+    if (s.restEnd && Date.now() >= s.restEnd) s.restEnd = 0;
+    save(); draw();
+  }
+  /* 目標回数を変える（まだのセットの回数もそろえる） */
+  function setTarget(d) {
+    const s = ses(), it = s.items[s.cur], ex = exOf(it);
+    const old = ex.target || (it.sets.find(x => x.tg) || {}).tg || 10, nv = Math.max(1, Math.min(50, old + d));
+    if (nv === old) return;
+    ex.target = nv; K.saveEx(ex);
+    it.sets.forEach(x => { if (!x.done && !x.wu) { if (x.r === old) x.r = nv; x.tg = nv; } });
+    save(); draw();
+  }
+
+  /* ---------- 操作 ---------- */
+  function bind() {
+    const root = $('#s-today');
+    root.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.tpl != null) { makeTemplates(); return; }
+      if (b.dataset.mine != null) { K.go('set'); K.settings.newMenu(); return; }
+      if (b.dataset.start) { const m = K.menuOf(b.dataset.start); if (m) start(m); return; }
+      if (!ses()) return;
+      const s = ses();
+      if (b.dataset.rm != null) { swOpen = null; slideOut(+b.dataset.rm, b.closest('.exw')); return; }
+      if (Date.now() - swJust < 400 && b.closest('.exw')) return;
+      if (b.id === 'endb' || b.dataset.fin != null) { finish(); return; }
+      if (b.id === 'addex') { openAdd(); return; }
+      if (b.dataset.back != null) { restore(+b.dataset.back); return; }
+      if (b.dataset.offmenu != null) { toggleMenuOff(+b.dataset.offmenu); drawList(); return; }
+      if (b.classList.contains('pm')) { if (ev.detail === 0) bump(b.dataset.k, +b.dataset.d); return; }
+      if (b.id === 'go') { complete(); return; }
+      if (b.id === 'plus') { s.restEnd += 30000; s.restTot += 30000; save(); tick(); return; }
+      if (b.id === 'skip' || b.id === 'resume') { endRest(); return; }
+      if (b.dataset.next != null) { const n = nextIdx(s); if (n >= 0) { s.cur = n; save(); draw(); } return; }
+      if (b.dataset.tg) { setTarget(+b.dataset.tg); return; }
+      if (b.dataset.act) { setOp(b.dataset.act); return; }
+      if (b.classList.contains('exh')) { const i = +b.dataset.i; if (s.cur !== i) { s.cur = i; save(); draw(); } return; }
+      if (b.classList.contains('x')) {
+        const it = s.items[s.cur], j = +b.dataset.j, x = it.sets[j], at = x.at;
+        x.done = 0; delete x.at; s.restEnd = 0; save(); draw();
+        K.toast(`${exOf(it).name}の${lbl(it, j)}を取り消し`, () => { if (ses() !== s) return; x.done = 1; x.at = at; save(); draw(); });
+      }
+    });
+    /* ±：押すと1回、長押しで連続 */
+    const stopRep = () => { clearTimeout(repT); clearInterval(rep); repT = rep = 0; };
+    root.addEventListener('pointerdown', ev => {
+      const b = ev.target.closest('.pm'); if (!b) return; ev.preventDefault(); stopRep();
+      const k = b.dataset.k, d = +b.dataset.d; bump(k, d);
+      repT = setTimeout(() => { rep = setInterval(() => bump(k, d), 90); }, 450);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, stopRep));
+    /* 数字をタップして直接入力（全角もOK） */
+    root.addEventListener('input', ev => {
+      const t = ev.target; if (!t.dataset || !t.dataset.k) return;
+      t.style.width = W(t.value);
+      const { it, x } = cur(); if (!x) return;
+      const v = parseFloat(K.half(t.value)); if (!isFinite(v)) return;
+      const k = t.dataset.k;
+      if (k === 'w') x.w = Math.max(0, C.r2(v)); else if (k === 'km') x.km = Math.max(0, C.r2(v)); else if (k === 'r') x.r = Math.max(1, Math.round(v)); else x.s = Math.max(1, Math.round(v));
+      fwd(it, x, k); drawList(); saveSoon();
+    });
+    root.addEventListener('change', ev => { const t = ev.target; if (t.dataset && t.dataset.k) setIn(t.dataset.k); });
+    root.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.k) ev.target.blur(); });
+
+    /* スワイプ：横にはっきり動いた時だけ反応（縦のスクロールと取り合わない） */
+    const closeSwipe = () => { if (swOpen) { const x = swOpen.querySelector('.ex'); if (x) x.style.transform = ''; swOpen = null; } };
+    root.addEventListener('pointerdown', ev => {
+      if (ev.target.closest('.pm')) return;
+      const w = ev.target.closest('.exw');
+      if (swOpen && !ev.target.closest('.swx')) { const same = swOpen === w; closeSwipe(); if (same) { swJust = Date.now(); return; } }
+      if (!w || ev.target.closest('.swx')) return;
+      swS = { w, x: ev.clientX, y: ev.clientY, dx: 0, on: false };
+    });
+    document.addEventListener('pointermove', ev => {
+      if (!swS) return; const dx = ev.clientX - swS.x, dy = ev.clientY - swS.y;
+      if (!swS.on) {
+        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) { swS.on = true; swS.w.classList.add('drag'); }
+        else { if (Math.abs(dy) > 10) swS = null; return; }
+      }
+      const wd = swS.w.offsetWidth;
+      swS.dx = Math.min(0, Math.max(-wd, dx)); swS.w.querySelector('.ex').style.transform = `translateX(${swS.dx}px)`;
+      /* 半分より先まで払うと、離しただけで外れる */
+      swS.w.classList.toggle('arm', swS.dx < -wd * .5);
+    });
+    const swEnd = () => {
+      if (!swS) return; const sw = swS; swS = null; if (!sw.on) return;
+      sw.w.classList.remove('drag'); swJust = Date.now();
+      const x = sw.w.querySelector('.ex');
+      if (sw.w.classList.contains('arm')) { x.style.transform = `translateX(-${sw.w.offsetWidth}px)`; slideOut(+sw.w.dataset.w, sw.w); return; }
+      if (sw.dx < -60) { x.style.transform = 'translateX(-104px)'; swOpen = sw.w; } else x.style.transform = '';
+    };
+    document.addEventListener('pointerup', swEnd); document.addEventListener('pointercancel', swEnd);
+  }
+
+  function render() { if (ses()) renderSession(); else renderStart(); }
+
+  bind();
+  const flush = () => { if (saveT && ses()) save(); };
+  K.today = { render, start, finish, mkItem, flush };
+})();

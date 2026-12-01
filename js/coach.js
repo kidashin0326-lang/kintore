@@ -1,0 +1,143 @@
+/* コーチの提案と自己ベストの計算だけ。画面には触らない（tests.html で確かめる） */
+window.K = window.K || {};
+(() => {
+  const r2 = x => Math.round(x * 100) / 100;
+  const f = n => String(r2(+n || 0));
+  const pad = n => String(n).padStart(2, '0');
+  /* 端末の時刻で "2026-12-01" */
+  const ymd = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+  /* a から b まで何日（暦の日数） */
+  const dayDiff = (a, b) => dayNum(b) - dayNum(a);
+  const kindOf = ex => K.TY[ex.type].k;
+  const stepOf = ex => ex.step || K.TY[ex.type].step || 2.5;
+  /* 本番セット＝終わっていて、ウォームアップでないもの */
+  const work = sets => sets.filter(s => s.done && !s.wu);
+  const metric = (k, s) => k === 'w' ? s.w : k === 'b' ? s.r : k === 't' ? s.s : s.km;
+  const U = { w: 'kg', b: '回', t: '秒', d: 'km' };
+  const e1 = s => s.w * (1 + s.r / 30);
+  const maxW = sets => Math.max(...sets.map(s => s.w));
+
+  /* その種目の過去：新しい順 [{id, date, at, sets}]（本番セットが1つ以上ある回だけ。excludeId の回は除く） */
+  function histOf(exId, sessions, excludeId) {
+    const out = [];
+    for (const s of sessions) {
+      if (s.id === excludeId) continue;
+      const sets = [];
+      for (const it of s.items || []) if (it.ex === exId) sets.push(...work(it.sets || []));
+      if (sets.length) out.push({ id: s.id, date: s.date, at: s.startedAt || 0, sets });
+    }
+    return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at);
+  }
+
+  /* 目標回数：種目に決めてあればそれ。無ければ初回の最初の本番セットの回数。それも無ければ10 */
+  function targetOf(ex, hist) {
+    if (ex.target) return ex.target;
+    const first = hist.length && hist[hist.length - 1].sets[0];
+    return (first && first.r) || 10;
+  }
+  /* その日の重さ（一番重いセット）のセットが、全部目標回数に届いたか */
+  function hit(sets, tg) {
+    const top = maxW(sets);
+    return sets.filter(s => s.w === top).every(s => s.r >= (s.tg || tg));
+  }
+
+  /* 前回の記録を短い文に（例：60kg × 8・8・8） */
+  function setsText(k, sets) {
+    if (!sets || !sets.length) return '';
+    if (k === 'w') {
+      const g = [];
+      sets.forEach(s => { const l = g[g.length - 1]; if (l && l.w === s.w) l.r.push(s.r); else g.push({ w: s.w, r: [s.r] }); });
+      return g.map(x => `${f(x.w)}kg × ${x.r.join('・')}`).join(' / ');
+    }
+    return sets.map(s => f(metric(k, s))).join('・') + U[k];
+  }
+
+  const FIRST = {
+    w: '初めての種目です。重さを決めて記録すると、次回から重さを提案します',
+    b: '初めての種目です。できた回数を記録すると、次回から回数を提案します',
+    t: '初めての種目です。記録した秒数をもとに、次回から提案します',
+    d: '初めての種目です。記録した距離をもとに、次回から提案します'
+  };
+  /* 初回の入力の初期値 */
+  function blank(ex, tg) {
+    const k = kindOf(ex);
+    return k === 'w' ? { w: K.TY[ex.type].w || 0, r: tg || 10 } : k === 'b' ? { r: 10 } : k === 't' ? { s: 30 } : { km: 1 };
+  }
+
+  /* 今日の提案。t: new=初回 / up=上げる / keep=据え置き / down=下げる
+     返す値 { t, m:説明, s:一言(例 62.5kg), sets:[入力の初期値], last:前回の文, tg:目標回数 } */
+  function suggest(ex, hist, today) {
+    const k = kindOf(ex), step = stepOf(ex), tg = targetOf(ex, hist);
+    if (!hist.length) {
+      const b = blank(ex, tg);
+      return { t: 'new', m: FIRST[k], s: K.TY[ex.type].n, sets: [b, { ...b }, { ...b }], last: '', tg: ex.target || null };
+    }
+    const L = hist[0], n = L.sets.length, gap = dayDiff(L.date, today), last = setsText(k, L.sets);
+    const out = (t, m, s, sets) => ({ t, m, s, sets, last, tg });
+
+    if (gap >= 14) {
+      const sets = k === 'w' ? L.sets.map(x => ({ w: x.w, r: x.r })) : L.sets.map(x => ({ [k === 'b' ? 'r' : k === 't' ? 's' : 'km']: metric(k, x) }));
+      const s = k === 'w' ? f(maxW(L.sets)) + 'kg' : f(Math.max(...L.sets.map(x => metric(k, x)))) + U[k];
+      return out('keep', `前回から${gap}日空きました。今日は前回と同じで様子見`, s, sets);
+    }
+    if (k === 'w') {
+      const top = maxW(L.sets);
+      if (hit(L.sets, tg)) {
+        const w = r2(top + step);
+        return out('up', `前回は全セット${tg}回できました。今日は +${f(step)}kg の ${f(w)}kg`, f(w) + 'kg', Array.from({ length: n }, () => ({ w, r: tg })));
+      }
+      const h3 = hist.slice(0, 3);
+      if (h3.length === 3 && h3.every(h => maxW(h.sets) === top && !hit(h.sets, tg))) {
+        const dec = Math.max(step, Math.floor(r2(top * 0.1 / step)) * step), w = Math.max(0, r2(top - dec));
+        return out('down', `${f(top)}kgで3回続けて伸び悩み。1割下げて${f(w)}kgで立て直そう`, f(w) + 'kg', Array.from({ length: n }, () => ({ w, r: tg })));
+      }
+      return out('keep', `前回は目標の${tg}回に届かず。同じ${f(top)}kgでもう一度`, f(top) + 'kg', Array.from({ length: n }, () => ({ w: top, r: tg })));
+    }
+    if (k === 'b') {
+      const sets = L.sets.map(x => ({ r: x.r + 1 }));
+      return out('up', '前回より各セット +1回 に挑戦', Math.max(...sets.map(x => x.r)) + '回', sets);
+    }
+    if (k === 't') {
+      const sets = L.sets.map(x => ({ s: x.s + 10 }));
+      const mx = Math.max(...L.sets.map(x => x.s));
+      return out('up', `前回は${mx}秒。今日は +10秒 の${mx + 10}秒`, (mx + 10) + '秒', sets);
+    }
+    const sets = L.sets.map(x => ({ km: r2(x.km + 0.5) }));
+    const mx = Math.max(...L.sets.map(x => x.km));
+    return out('up', `前回は${f(mx)}km。今日は +0.5km の${f(mx + 0.5)}km`, f(mx + 0.5) + 'km', sets);
+  }
+
+  /* 自己ベスト：今回のセットが、過去（hist）＋今日それより前に終えたセット（before）を超えたか。
+     過去が無い（初回）なら出さない。返す値 { label, v, old, u } か null */
+  function prCheck(ex, hist, before, set) {
+    if (!hist.length || set.wu) return null;
+    const k = kindOf(ex), all = hist.flatMap(h => h.sets).concat(work(before || []));
+    const mx = fn => all.reduce((m, s) => { const v = fn(s); return v != null && v > m ? v : m; }, -Infinity);
+    if (k === 'w') {
+      const bw = mx(s => s.w);
+      if (set.w > bw && bw > 0) return { label: '最高重量', v: set.w, old: bw, u: 'kg' };
+      if (set.r <= 10 && set.r >= 1 && set.w > 0) {
+        const be = mx(s => s.r <= 10 && s.r >= 1 && s.w > 0 ? e1(s) : null), v = e1(set);
+        if (be > 0 && r2(v) > r2(be)) return { label: '推定最大重量', v: Math.round(v * 10) / 10, old: Math.round(be * 10) / 10, u: 'kg' };
+      }
+      return null;
+    }
+    const b = mx(s => metric(k, s)), v = metric(k, set);
+    if (b > 0 && v > b) return { label: k === 'b' ? '最高回数' : k === 't' ? '最長時間' : '最長距離', v, old: b, u: U[k] };
+    return null;
+  }
+
+  /* 小さな勝ち：前回の一番いい数字より上なら「前回比 +2.5kg」 */
+  function win(ex, hist, set) {
+    if (!hist.length || set.wu) return '';
+    const k = kindOf(ex), p = Math.max(...hist[0].sets.map(s => metric(k, s))), v = metric(k, set);
+    return v > p ? `前回比 +${f(v - p)}${U[k]}` : '';
+  }
+
+  /* 最後のセットから6時間たった「途中」の回は締める */
+  const STALE = 6 * 3600e3;
+  const isStale = (s, now) => s.status === 'open' && now - (s.lastAt || s.startedAt || 0) >= STALE;
+
+  K.coach = { r2, f, ymd, dayDiff, kindOf, stepOf, work, metric, U, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank };
+})();
