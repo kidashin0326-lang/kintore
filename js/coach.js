@@ -9,6 +9,17 @@ window.K = window.K || {};
   const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
   /* a から b まで何日（暦の日数） */
   const dayDiff = (a, b) => dayNum(b) - dayNum(a);
+  /* 週（月曜始まり）。日付が入っている週の月曜を日数で返す（1970-01-01は木曜） */
+  const monOf = s => { const n = dayNum(s); return n - ((n % 7 + 7 + 3) % 7); };
+  /* dates＝筋トレした日（重複可）。今週の日数と、目標を達成した週が何週続いたか（今週は達成していれば数える） */
+  function weekStats(dates, goal, today) {
+    const per = new Map();
+    new Set(dates).forEach(d => { const w = monOf(d); per.set(w, (per.get(w) || 0) + 1); });
+    const w0 = monOf(today), cnt = per.get(w0) || 0, ok = w => (per.get(w) || 0) >= goal;
+    let streak = ok(w0) ? 1 : 0;
+    for (let w = w0 - 7; ok(w); w -= 7) streak++;
+    return { cnt, streak, goal };
+  }
   const kindOf = ex => K.TY[ex.type].k;
   const stepOf = ex => ex.step || K.TY[ex.type].step || 2.5;
   /* 本番セット＝終わっていて、ウォームアップでないもの */
@@ -139,5 +150,5 @@ window.K = window.K || {};
   const STALE = 6 * 3600e3;
   const isStale = (s, now) => s.status === 'open' && now - (s.lastAt || s.startedAt || 0) >= STALE;
 
-  K.coach = { r2, f, ymd, dayDiff, kindOf, stepOf, work, metric, U, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank };
+  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, kindOf, stepOf, work, metric, U, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank };
 })();

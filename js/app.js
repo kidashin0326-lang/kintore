@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.1';
+  K.VER = '1.0.2';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,6 +17,7 @@ window.K = window.K || {};
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
     keep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
     go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
     warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>'
   };
@@ -44,6 +45,13 @@ window.K = window.K || {};
   K.menuOf = id => S.menus.find(m => m.id === id) || null;
   K.hasDone = s => s.items.some(it => it.sets.some(x => x.done));
   K.hasRec = exId => S.sessions.some(s => s.items.some(it => it.ex === exId && it.sets.some(x => x.done)));
+  /* 週の目標：今週の日数と連続週数 */
+  K.week = () => K.coach.weekStats(S.sessions.filter(K.hasDone).map(s => s.date), S.meta.settings.weekGoal || 3, K.coach.ymd());
+  /* 達成リング（c＝回数、g＝目標、px＝大きさ） */
+  K.ring = (c, g, px) => {
+    const r = 15.5, L = 2 * Math.PI * r, p = Math.min(1, g ? c / g : 0);
+    return `<svg class="ring${c >= g ? ' full' : ''}" width="${px}" height="${px}" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--pri)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * p).toFixed(2)} ${L.toFixed(2)}" transform="rotate(-90 18 18)"/></svg>`;
+  };
   /* そのメニューを最後にやった日（無ければ null） */
   K.lastDate = menuId => S.sessions.filter(s => s.menuId === menuId && K.hasDone(s)).reduce((m, s) => !m || s.date > m ? s.date : m, null);
 
@@ -152,7 +160,7 @@ window.K = window.K || {};
       const had = S.cur; closeStale();
       if (S.cur) K.wake(true);
       if (K.reg) K.reg.update().catch(() => { });
-      if (had !== S.cur || S.tab === 'today') K.render();
+      if (had !== S.cur || S.tab === 'today' || S.tab === 'cal') K.render();
     });
 
     K.go('today');

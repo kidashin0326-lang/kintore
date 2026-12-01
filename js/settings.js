@@ -21,7 +21,7 @@ window.K = window.K || {};
     let h = `<header class="top g"><div class="date"><span></span></div><h1>設定</h1></header><div class="scr g">`;
     if (has && (!b || old >= 30)) h += `<div class="card warn"><div class="hh"><span class="wt">${I.warn}バックアップ</span></div><p>${b ? `最後のバックアップから${old}日たちました。` : 'まだバックアップしていません。'}iPhoneを替えたり、アプリを消したりすると記録が戻せません。</p><button class="go" data-exp>書き出す</button></div>`;
     h += `<div class="card"><div class="hh"><b>メニュー</b></div>${S.menus.map(m => `<button class="row lk" data-menu="${m.id}"><span>${esc(m.name)}</span><span>${m.ex.filter(id => { const e = S.ex.get(id); return e && !e.deleted; }).length}種目</span></button>`).join('')}<button class="row" data-newmenu><span>${I.plus.replace('<svg', '<svg width="18" height="18" style="vertical-align:-3px;color:var(--pri)"')} 新しいメニュー</span><span></span></button>${S.menus.length ? '' : `<button class="row" data-tpl><span>ひな形（${K.TEMPLATES.map(t => esc(t.name)).join('・')}）を作る</span><span></span></button>`}</div>`;
-    h += `<div class="card"><div class="hh"><b>トレーニング</b></div><label class="row"><span>休憩の長さ</span><select class="sel" id="rest">${RESTS.map(s => `<option value="${s}"${s === S.meta.settings.restSec ? ' selected' : ''}>${secJP(s)}</option>`).join('')}</select></label><button class="row lk" data-exm><span>種目（追加・消す・目標回数・刻み）</span><span></span></button></div>`;
+    h += `<div class="card"><div class="hh"><b>トレーニング</b></div><label class="row"><span>休憩の長さ</span><select class="sel" id="rest">${RESTS.map(s => `<option value="${s}"${s === S.meta.settings.restSec ? ' selected' : ''}>${secJP(s)}</option>`).join('')}</select></label><label class="row"><span>週の目標</span><select class="sel" id="wgoal">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${n === (S.meta.settings.weekGoal || 3) ? ' selected' : ''}>週${n}回</option>`).join('')}</select></label><button class="row lk" data-exm><span>種目（追加・消す・目標回数・刻み）</span><span></span></button></div>`;
     h += `<div class="card"><div class="hh"><b>バックアップ</b></div><button class="row lk" data-exp><span>書き出す（ファイルに保存）</span><span>${b ? '前回 ' + dayJP(b) : 'まだ'}</span></button><label class="row lk"><span>読み込む</span><span></span><input type="file" id="impf" accept=".json,application/json" hidden></label><p class="note">書き出したファイルは「ファイル」アプリやiCloud Driveに保存しておくと安心です。</p></div>`;
     h += `<p class="sub2">筋トレ 版 ${K.VER}　記録はこのiPhoneの中だけに保存されます</p></div>`;
     $('#s-set').innerHTML = h;
@@ -123,6 +123,7 @@ window.K = window.K || {};
     root.addEventListener('change', ev => {
       const t = ev.target;
       if (t.id === 'rest') { S.meta.settings.restSec = +t.value; K.saveMeta('settings'); K.toast(`休憩を${secJP(+t.value)}にしました`); return; }
+      if (t.id === 'wgoal') { S.meta.settings.weekGoal = +t.value; K.saveMeta('settings'); K.toast(`週の目標を週${+t.value}回にしました`); return; }
       if (t.id === 'impf') { const fl = t.files && t.files[0]; t.value = ''; if (fl) pickFile(fl); return; }
       if (t.id === 'mname') {
         const m = K.menuOf(mid), v = t.value.trim(); if (!m) return;
@@ -132,5 +133,7 @@ window.K = window.K || {};
     root.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'mname') ev.target.blur(); });
   });
 
-  K.settings = { render, newMenu };
+  /* 設定の最初の画面へ（カレンダーの「目標を変える」から） */
+  const home = () => { view = 'top'; };
+  K.settings = { render, newMenu, home };
 })();

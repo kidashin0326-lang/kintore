@@ -1,4 +1,4 @@
-/* 履歴（日付ごと・修正と削除）とカレンダー（第1弾は案内だけ） */
+/* 履歴（日付ごと・修正と削除）とカレンダー（週の目標・連続・月の印） */
 window.K = window.K || {};
 (() => {
   const C = K.coach, S = K.S, $ = K.$, esc = K.esc, I = K.I, f = K.f;
@@ -91,13 +91,56 @@ window.K = window.K || {};
     root.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.classList.contains('hin')) ev.target.blur(); });
   });
 
-  K.hist = { render };
+  /* カレンダーなどから、その日の記録を開く。
+     記録中の回だけ → 今日の画面／同じ日に2回以上 → 履歴の一覧のその日へ／1回 → その回の修正画面 */
+  function openDay(d) {
+    const ss = list().filter(s => s.date === d); if (!ss.length) return;
+    if (ss.length === 1 && ss[0].status === 'open') { K.go('today'); return; }
+    view = ss.length === 1 ? ss[0].id : null;
+    K.go('hist');
+    const sc = $('#s-hist .scr'), el = !view && document.querySelector(`#s-hist [data-s="${ss[0].id}"]`);
+    if (el) el.scrollIntoView({ block: 'start' }); else if (sc) sc.scrollTop = 0;
+  }
 
-  /* カレンダー：週の目標・連続は第1弾の後半で足す */
-  K.cal = {
-    render() {
-      const days = new Set(S.sessions.filter(K.hasDone).map(s => s.date)).size;
-      $('#s-cal').innerHTML = `<header class="top g"><div class="date"><span></span></div><h1>カレンダー</h1></header><div class="scr g"><div class="card"><div class="hh"><b>準備中</b></div><p class="note">記録がたまったら、筋トレした日に部位の色で印が付き、週の目標と連続記録が出るようになります（次の更新で追加）。</p><p class="note">いまの記録：${days}日分</p></div></div>`;
+  K.hist = { render, open: openDay };
+
+  /* ---------- カレンダー：今週の目標・連続・月の印 ---------- */
+  let calY = 0, calM = -1; /* 表示中の年・月（月は0始まり） */
+  function calRender() {
+    const now = new Date(), today = C.ymd(now);
+    if (calM < 0) { calY = now.getFullYear(); calM = now.getMonth(); }
+    const isNow = calY === now.getFullYear() && calM === now.getMonth();
+    /* 日付ごとの部位（記録のある回だけ） */
+    const byDay = new Map();
+    S.sessions.filter(K.hasDone).forEach(s => { if (!byDay.has(s.date)) byDay.set(s.date, []); const p = byDay.get(s.date); if (!p.includes(s.part)) p.push(s.part); });
+    const wk = K.week();
+    const off = (new Date(calY, calM, 1).getDay() + 6) % 7, nd = new Date(calY, calM + 1, 0).getDate();
+    let cells = '', inMonth = 0;
+    for (let i = 0; i < off; i++) cells += '<span class="cd"></span>';
+    for (let d = 1; d <= nd; d++) {
+      const ds = C.ymd(new Date(calY, calM, d)), ps = byDay.get(ds), t = ds === today ? ' td' : '';
+      if (ps) {
+        inMonth++;
+        const tag = (K.P[ps[0]] || '') + (ps.length > 1 ? '+' : '');
+        cells += `<button class="cd on${t}" data-day="${ds}" aria-label="${K.dateJP(ds)} ${ps.map(p => K.P[p] || '').join('・')}"><b>${d}</b><i>${esc(tag)}</i></button>`;
+      } else cells += `<span class="cd${t}"><b>${d}</b></span>`;
     }
-  };
+    const goal = wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`;
+    $('#s-cal').innerHTML = `<header class="top g"><div class="date"><span></span></div><h1>カレンダー</h1></header><div class="scr g">
+      <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${goal}${wk.streak ? `・${wk.streak}週連続` : ''}</span><button class="mg" data-goset>目標を変える</button></div>
+      <div class="card cal"><div class="calh"><button class="ib" data-mv="-1" aria-label="前の月">‹</button><b>${calY}年${calM + 1}月</b><button class="ib" data-mv="1" aria-label="次の月"${isNow ? ' disabled' : ''}>›</button></div>
+      <div class="cg cw">${'月火水木金土日'.split('').map(w => `<span>${w}</span>`).join('')}</div><div class="cg">${cells}</div>
+      <p class="note">${inMonth ? `この月は${inMonth}日。印の文字は部位、押すとその日の記録が開きます` : 'この月の記録はまだありません'}</p></div>
+      <p class="sub2">週は月曜始まり。週の目標を何週続けて達成したかを「連続」で数えます（今週はまだ途中なので、達成するまで連続は途切れません）。</p></div>`;
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    $('#s-cal').addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.day) { openDay(b.dataset.day); return; }
+      if (b.dataset.goset != null) { K.settings.home(); K.go('set'); const g = $('#wgoal'); if (g) { g.scrollIntoView({ block: 'center' }); g.focus(); } return; }
+      if (b.dataset.mv) { calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } else if (calM > 11) { calM = 0; calY++; } calRender(); }
+    });
+  });
+  /* 開くたび（アプリに戻った時も）今月から */
+  K.cal = { render() { calM = -1; calRender(); } };
 })();

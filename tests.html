@@ -102,6 +102,15 @@ eq('小さな勝ち', C.win(ex('bb'), ph, W(62.5, 8)), '前回比 +2.5kg');
 eq('6時間たったら締める', C.isStale({ status: 'open', lastAt: 0 }, 6 * 3600e3), true);
 eq('5時間なら締めない', C.isStale({ status: 'open', lastAt: 0 }, 5 * 3600e3), false);
 
+/* 14. 週の目標（月曜始まり） */
+eq('2026-12-01(火)の週の月曜は11/30', C.monOf('2026-12-01'), C.monOf('2026-11-30'));
+eq('日曜は前の週', C.monOf('2026-12-06') === C.monOf('2026-11-30') && C.monOf('2026-12-07') !== C.monOf('2026-12-06'), true);
+eq('年またぎの週', C.monOf('2027-01-03'), C.monOf('2026-12-28'));
+eq('同じ日は1回', C.weekStats(['2026-12-01', '2026-12-01', '2026-11-30'], 3, '2026-12-02').cnt, 2);
+eq('今週未達でも途切れない', C.weekStats(['2026-11-23', '2026-11-25', '2026-11-27', '2026-11-16', '2026-11-18', '2026-11-20', '2026-12-01'], 3, '2026-12-02').streak, 2);
+eq('今週達成なら数える', C.weekStats(['2026-11-23', '2026-11-25', '2026-11-27', '2026-11-30', '2026-12-01', '2026-12-02'], 3, '2026-12-02').streak, 2);
+eq('先週未達で0', C.weekStats(['2026-11-23', '2026-11-25', '2026-12-01'], 3, '2026-12-02').streak, 0);
+
 const ng = res.filter(r => !r.ok);
 document.getElementById('sum').innerHTML = ng.length ? `<span class="ng">${ng.length}件 失敗</span> / ${res.length}件` : `<span class="ok">全${res.length}件 合格</span>`;
 document.getElementById('out').innerHTML = res.map(r => `<li class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '○' : '×'} ${r.name}${r.ok ? '' : `<br>結果 ${JSON.stringify(r.got)}<br>期待 ${JSON.stringify(r.want)}`}</li>`).join('');
