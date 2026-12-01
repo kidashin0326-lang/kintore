@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060912">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="筋トレ確認">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>筋トレ 動作確認</title>
+<style>
+/* 本番と同じ色のルール（見本B） */
+:root{color-scheme:dark;--bg:#060912;--card:#0D1321;--card2:#141C2E;--line:#1F2A42;--edge:#5A6680;--ink:#EAF2FF;--mute:#93A0B8;--pri:#3DEBFF;--pri-ink:#03121A;--r:10px;--rs:6px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,'Hiragino Sans',sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;
+  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+body>*{max-width:480px;margin-left:auto;margin-right:auto}
+.card>button{width:100%}
+h1{font-size:28px;margin:4px auto 4px}
+.sub{font-size:13px;color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px 16px;margin-bottom:12px}
+.card h2{display:flex;align-items:center;gap:8px;font-size:17px;margin:0 0 4px}
+.card h2 i{font-style:normal;width:24px;height:24px;border-radius:4px;display:grid;place-items:center;font-size:13px;background:var(--card2);color:var(--mute)}
+.card.ok h2 i{background:var(--pri);color:var(--pri-ink)}
+.card.ng h2 i{background:var(--ink);color:var(--bg)}
+.card p{margin:0 0 12px;font-size:13px;color:var(--mute)}
+.res{font-size:13px;margin-top:8px;white-space:pre-wrap;word-break:break-all}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button,.file{font:inherit;font-weight:700;min-height:52px;border-radius:var(--rs);border:1px solid var(--edge);background:var(--card2);color:var(--ink);display:grid;place-items:center;text-align:center;padding:0 8px;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+button:active,.file:active{transform:scale(.97)}
+.file input{display:none}
+.big{font:700 72px/1 system-ui;text-align:center;margin:8px 0}
+.card.flash{background:var(--pri);color:var(--pri-ink)}
+.card.flash p,.card.flash .res{color:var(--pri-ink)}
+.env{font-size:13px;color:var(--mute)}
+.env b{color:var(--ink);font-weight:500}
+</style>
+</head>
+<body>
+<h1>動作確認</h1>
+<p class="sub">本番の前に、iPhoneで「音・画面・保存・書き出し」が動くかを確かめるページです。ホーム画面に追加してから開いてください。</p>
+
+<div class="card" id="c-env"><h2><i>0</i>いまの状態</h2><div class="env" id="env"></div></div>
+
+<div class="card" id="c-snd"><h2><i>1</i>音</h2>
+  <p>押すと「ピピッ」と鳴ります。マナーモード（横のスイッチ）がオンだと鳴りません。</p>
+  <button class="go" id="snd">音を鳴らす</button><div class="res" id="r-snd"></div></div>
+
+<div class="card" id="c-tmr"><h2><i>2</i>休憩タイマーと画面</h2>
+  <p>30秒のタイマー。動いている間は画面が消えないはずです。途中で別のアプリに切り替えて戻っても、残り時間がずれないか見てください。</p>
+  <div class="big" id="tm">0:30</div>
+  <div class="btns"><button class="go" id="t-go">開始</button><button id="t-stop">止める</button></div>
+  <div class="res" id="r-tmr"></div></div>
+
+<div class="card" id="c-db"><h2><i>3</i>保存</h2>
+  <p>押すたびに記録が1件増えます。アプリを閉じて開き直しても、件数が残っていればOK。</p>
+  <div class="btns"><button class="go" id="db-add">記録を1件足す</button><button id="db-clear">全部消す</button></div>
+  <div class="res" id="r-db"></div></div>
+
+<div class="card" id="c-bk"><h2><i>4</i>書き出し・読み込み</h2>
+  <p>「書き出す」→「ファイルに保存」でiPhoneのファイルアプリに保存。次に「全部消す」→「読み込む」でその保存ファイルを選び、件数が戻ればOK。</p>
+  <div class="btns"><button class="go" id="bk-out">書き出す</button><label class="file">読み込む<input type="file" id="bk-in" accept=".json,application/json"></label></div>
+  <div class="res" id="r-bk"></div></div>
+
+<div class="card" id="c-off"><h2><i>5</i>オフライン</h2>
+  <p>1度開いたあと、機内モードにしてアプリを開き直しても、このページが出ればOK。</p>
+  <div class="res" id="r-off"></div></div>
+
+<script>
+const VER='check-1';
+const $=s=>document.querySelector(s);
+const mark=(id,ok,msg)=>{const c=$('#c-'+id);c.classList.toggle('ok',ok===true);c.classList.toggle('ng',ok===false);if(msg!=null)$('#r-'+id).textContent=msg};
+const pad=n=>String(n).padStart(2,'0');
+const stamp=d=>`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+/* 0 いまの状態 */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const iosv=(navigator.userAgent.match(/OS (\d+)_(\d+)/)||[]).slice(1).join('.');
+async function env(){
+  let per='（この機能なし）',est='';
+  try{if(navigator.storage&&navigator.storage.persist){const already=await navigator.storage.persisted();per=already?'許可済み':(await navigator.storage.persist())?'許可された':'許可されなかった'}}catch(e){per='失敗：'+e.message}
+  try{if(navigator.storage&&navigator.storage.estimate){const q=await navigator.storage.estimate();est=` / 使用 ${Math.round(q.usage/1024)}KB`}}catch(_){}
+  $('#env').innerHTML=[
+    ['版',VER],
+    ['開き方',standalone?'ホーム画面から（正しい）':'Safariから（ホーム画面に追加して開いてください）'],
+    ['iOS',iosv||'iPhone以外'],
+    ['データを消さない依頼',per+est],
+    ['画面を消さない機能',('wakeLock' in navigator)?'あり':'なし（古いiOS）'],
+    ['ファイル共有',(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.json',{type:'application/json'})]}))?'あり':'なし（ダウンロードで代用）'],
+  ].map(([k,v])=>`${k}：<b>${v}</b>`).join('<br>');
+  mark('env',standalone,null);
+}
+
+/* 1 音（最初のタップで使えるようにする） */
+let ac=null;
+function audio(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}if(ac&&ac.state==='suspended')ac.resume()}catch(_){}return ac}
+function beep(){
+  const a=audio();if(!a)return false;const t=a.currentTime;
+  [0,.25].forEach(d=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.3,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.18);o.start(t+d);o.stop(t+d+.2)});
+  return true;
+}
+$('#snd').onclick=()=>{const ok=beep();mark('snd',ok?null:false,ok?'鳴りましたか？ 鳴らなければマナーモードと音量を確認':'この端末では音を出せません')};
+
+/* 2 タイマー：終了時刻から残りを計算する */
+const LEN=30;let end=0,tm=0,wl=null;
+const mmss=s=>Math.floor(s/60)+':'+pad(s%60);
+async function lock(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{if(end)$('#r-tmr').textContent='画面ロックが外れました（自動で取り直します）'});return true}}catch(e){$('#r-tmr').textContent='画面を消さない機能が使えません：'+e.message}return false}
+function unlock(){if(wl){wl.release().catch(()=>{});wl=null}}
+function tick(){
+  const left=Math.max(0,Math.ceil((end-Date.now())/1000));$('#tm').textContent=mmss(left);
+  if(left<=0){clearInterval(tm);end=0;unlock();beep();$('#c-tmr').classList.add('flash');mark('tmr',true,'時間です。画面の色と音で気づけましたか？');setTimeout(()=>$('#c-tmr').classList.remove('flash'),3000)}
+}
+$('#t-go').onclick=async()=>{audio();end=Date.now()+LEN*1000;clearInterval(tm);tm=setInterval(tick,250);tick();const ok=await lock();$('#r-tmr').textContent=ok?'画面を消さない：オン':'画面を消さない：使えないので、自動ロックで消えるかもしれません'};
+$('#t-stop').onclick=()=>{clearInterval(tm);end=0;unlock();$('#tm').textContent=mmss(LEN);$('#r-tmr').textContent='止めました'};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&end){tick();lock()}});
+
+/* 3 保存（IndexedDB＝ブラウザ内の保存庫） */
+let db;
+const open=()=>new Promise((ok,ng)=>{const r=indexedDB.open('kintore-check',1);r.onupgradeneeded=()=>r.result.createObjectStore('logs',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
+const tx=(mode,fn)=>new Promise((ok,ng)=>{const t=db.transaction('logs',mode),s=t.objectStore('logs');const r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)});
+const all=()=>tx('readonly',s=>s.getAll());
+async function show(){const a=await all();const last=a[a.length-1];mark('db',a.length>0?true:null,`いま ${a.length} 件${last?`（最後：${last.at}）`:''}`);return a}
+$('#db-add').onclick=async()=>{await tx('readwrite',s=>s.add({at:stamp(new Date()),w:60,r:8}));show()};
+$('#db-clear').onclick=async()=>{if(!confirm('確認用の記録を全部消します（本番の記録ではありません）'))return;await tx('readwrite',s=>s.clear());show()};
+
+/* 4 書き出し・読み込み */
+$('#bk-out').onclick=async()=>{
+  const logs=await all();const d=new Date();
+  const name=`kintore-check-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+  const body=JSON.stringify({app:'kintore-check',ver:1,exportedAt:d.toISOString(),logs},null,1);
+  const file=new File([body],name,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});mark('bk',null,`${logs.length}件を書き出しました。「ファイルに保存」を選べたか確認してください`);return}
+  }catch(e){if(e.name==='AbortError'){$('#r-bk').textContent='やめました';return}}
+  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  mark('bk',null,`${logs.length}件をダウンロードしました`);
+};
+$('#bk-in').onchange=async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());
+    if(j.app!=='kintore-check'||!Array.isArray(j.logs))throw new Error('このページで書き出したファイルではありません');
+    await tx('readwrite',s=>{s.clear();j.logs.forEach(x=>s.put(x))});
+    const a=await show();mark('bk',true,`${a.length}件を読み込みました`);
+  }catch(e){mark('bk',false,'読み込めません：'+e.message)}
+};
+
+/* 5 オフライン（sw.js） */
+async function sw(){
+  if(!('serviceWorker' in navigator)){mark('off',false,'この端末では使えません');return}
+  try{
+    await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    const say=()=>{const on=!!navigator.serviceWorker.controller;mark('off',on&&!navigator.onLine?true:null,on?(navigator.onLine?'準備OK。機内モードで開き直して確かめてください':'オフラインで開けています'):'準備中。1度閉じて開き直してください')};
+    say();navigator.serviceWorker.addEventListener('controllerchange',say);
+  }catch(e){mark('off',false,'準備に失敗：'+e.message)}
+}
+
+(async()=>{env();try{db=await open();show()}catch(e){mark('db',false,'保存庫を開けません：'+e.message)}sw()})();
+</script>
+</body>
+</html>
