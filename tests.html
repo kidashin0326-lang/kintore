@@ -192,6 +192,19 @@ eq('読みもの：今日のコラムは記事のどれか', [...Array(10)].ever
 eq('読みもの：足せる種目のidは記事どうしでも重ならない', new Set(rdEx.map(x => x[0])).size, rdEx.length);
 eq('読みもの：記事にタイトル・ひと言・本文、種目に名前・説明がある', K.RD.every(a => a.t && a.s && a.p.length) && rdEx.every(x => x[1] && x[5]), true);
 eq('読みもの：同じ曜日だけ開いても全部の記事が回ってくる', new Set(K.RD.map((_, k) => K.rd.todayOf(new Date(Date.UTC(2026, 11, 7 + 7 * k)).toISOString().slice(0, 10)))).size, K.RD.length);
+{ /* まだ読んでいないコラムを先に出す */
+  const D = '2026-12-03', t = K.rd.todayOf(D), all = {}; K.RD.forEach(a => { all[a.id] = '2026-12-01'; });
+  eq('読みもの：何も読んでいなければ今日の順番のコラム', K.rd.pick(D, {}), t);
+  eq('読みもの：今日の順番のコラムを前に読んでいたら、まだ読んでいない別のコラム', (x => x !== t && !(x.id in { [t.id]: 1 }))(K.rd.pick(D, { [t.id]: '2026-12-01' })), true);
+  eq('読みもの：今日読んだコラムは今日のうちは替わらない', K.rd.pick(D, { [t.id]: D }), t);
+  eq('読みもの：全部読んだら順番どおり', K.rd.pick(D, all), t);
+  const one = K.RD[K.RD.length - 1], seen = {}; K.RD.forEach(a => { if (a !== one) seen[a.id] = '2026-12-01'; });
+  eq('読みもの：1本だけ残っていればそれが出る', K.rd.pick(D, seen), one);
+  eq('読みもの：記事ごとに調べた年月がある', K.RD.every(a => /^\d{4}-\d{2}$/.test(a.d) && K.rd.asOf(a)), true);
+  eq('読みもの：調べた年月の表示', K.rd.asOf({ d: '2026-12' }), '2026年12月時点の情報');
+  eq('読みもの：足した種目のやり方が引ける', K.rd.tipOf(rdEx[0][0]), rdEx[0][5]);
+  eq('読みもの：ほかの種目にはやり方を出さない', K.rd.tipOf('bench'), '');
+}
 const ng = res.filter(r => !r.ok);
 document.getElementById('sum').innerHTML = ng.length ? `<span class="ng">${ng.length}件 失敗</span> / ${res.length}件` : `<span class="ok">全${res.length}件 合格</span>`;
 document.getElementById('out').innerHTML = res.map(r => `<li class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '○' : '×'} ${r.name}${r.ok ? '' : `<br>結果 ${JSON.stringify(r.got)}<br>期待 ${JSON.stringify(r.want)}`}</li>`).join('');

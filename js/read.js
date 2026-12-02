@@ -2,13 +2,12 @@
 window.K = window.K || {};
 (() => {
   const C = K.coach, $ = K.$, esc = K.esc;
-  const AS_OF = '2026年12月時点の情報';
 
-  /* 記事。ex＝足せる種目 [id, 名前, 部位, 記録のしかた, よみ, ひと言]（id は tr_ で始める。K.CAT と重ねない。
+  /* 記事。d＝調べた年月（'2026-12'）。ex＝足せる種目 [id, 名前, 部位, 記録のしかた, よみ, ひと言]（id は tr_ で始める。K.CAT と重ねない。
      一度出した id は変えない・使い回さない＝変えると記録とのつながりが切れる） */
   K.RD = [
     {
-      id: 'hyrox', t: 'いま話題のHYROX（ハイロックス）の種目', s: '走る＋8つの種目で競う大会。ジムで練習できる種目を足せます',
+      id: 'hyrox', d: '2026-12', t: 'いま話題のHYROX（ハイロックス）の種目', s: '走る＋8つの種目で競う大会。ジムで練習できる種目を足せます',
       p: [
         'HYROXは、1kmのランニングと種目を交互に8回くり返す大会です。',
         '参加した人は、2023〜24年の約17万5千人から、2024〜25年には65万人以上に増えたそうです。',
@@ -25,7 +24,7 @@ window.K = window.K || {};
       src: [['レズミルズ「2026年のフィットネスを形づくる7つのトレンド」', 'https://www.lesmills.com/jp/articles/7-key-trends-shaping-fitness-in-2026-jp'], ['Red Bull「What is HYROX」（英語）', 'https://www.redbull.com/int-en/what-is-hyrox-guide']]
     },
     {
-      id: 'acsm', t: '世界の運動の流行（2026〜2027年）', s: '2026年も2027年も1位はウェアラブル。記録アプリも上位です',
+      id: 'acsm', d: '2026-12', t: '世界の運動の流行（2026〜2027年）', s: '2026年も2027年も1位はウェアラブル。記録アプリも上位です',
       p: [
         'アメリカスポーツ医学会（ACSM）が毎年出している予測で、2026年の1位はウェアラブル（腕時計のように身につける機械）でした。',
         '2位からは、高齢の人向けの運動・体重管理のための運動・運動の記録アプリ・バランスと体幹、と続きます。心の健康のための運動は6位です。',
@@ -34,7 +33,7 @@ window.K = window.K || {};
       src: [['ACSM「Top Fitness Trends 2026」（英語）', 'https://acsm.org/top-fitness-trends-2026/'], ['ACSM「2027 Fitness Trends」（英語）', 'https://www.acsm.org/2027-fitness-trends/']]
     },
     {
-      id: 'freq', t: '筋トレは週2〜3日が目安', s: '体全体で週2〜3日が国のガイドの目安',
+      id: 'freq', d: '2026-12', t: '筋トレは週2〜3日が目安', s: '体全体で週2〜3日が国のガイドの目安',
       p: [
         '厚生労働省の「健康づくりのための身体活動・運動ガイド2023」は、大人に体全体で週2〜3日の筋トレをすすめています。',
         '目安の元になった研究の多くが、週2〜3日の運動だったためです。',
@@ -43,7 +42,7 @@ window.K = window.K || {};
       src: [['厚生労働省 情報シート「筋力トレーニングについて」', 'https://kennet.mhlw.go.jp/information/information/exercise/s-00-005']]
     },
     {
-      id: 'rest', t: 'セット間の休憩は短すぎない方がいい？', s: '短くても長くても効果あり。長めが良かった小さな研究も',
+      id: 'rest', d: '2026-12', t: 'セット間の休憩は短すぎない方がいい？', s: '短くても長くても効果あり。長めが良かった小さな研究も',
       p: [
         '筋肉を大きくする目的なら、休憩が60秒以下でも、60秒より長くても効果はある、という研究のまとめがあります（2017年）。',
         '一方で、鍛えている男性21人を比べ、3分休んだ組の方が1分休んだ組より、8週間で力も筋肉も伸びたという研究もあります（2016年）。人数は少なめです。',
@@ -52,7 +51,7 @@ window.K = window.K || {};
       src: [['セット間の休憩の長さと筋肥大のまとめ（英語）', 'https://pubmed.ncbi.nlm.nih.gov/28641044/'], ['休憩を長くすると力と筋肉が伸びた研究（英語）', 'https://pubmed.ncbi.nlm.nih.gov/26605807/']]
     },
     {
-      id: 'once', t: '部位ごとに週1回でも大丈夫？', s: '週の合計の量がそろえば、差は小さいという研究のまとめ',
+      id: 'once', d: '2026-12', t: '部位ごとに週1回でも大丈夫？', s: '週の合計の量がそろえば、差は小さいという研究のまとめ',
       p: [
         '同じ部位を週1回やるのと、週2〜3回に分けるのとで、週の合計の量がそろっていれば、筋肉の大きくなり方は近い、という研究のまとめがあります。',
         '「胸の日」「背中の日」のように分けて部位ごとに週1回ずつでも、週の合計セット数が同じになるようにすれば大丈夫そうです。'
@@ -64,6 +63,22 @@ window.K = window.K || {};
   const byId = id => K.RD.find(a => a.id === id) || null;
   /* 今日のコラム：日ごとに順番に替わる */
   const todayOf = ymd => K.RD[C.dayNum(ymd) % K.RD.length];
+  /* まだ読んでいないコラムを先に出す。seen＝{記事id: 読んだ日}。今日読んだ記事は今日のうちは替えない。全部読んだら順番どおり */
+  function pick(ymd, seen) {
+    const n = C.dayNum(ymd), L = K.RD.length;
+    for (let i = 0; i < L; i++) { const a = K.RD[(n + i) % L], d = seen && seen[a.id]; if (!d || d === ymd) return a; }
+    return todayOf(ymd);
+  }
+  const seenOf = () => (K.S && K.S.meta.rdSeen) || {};
+  const isNew = a => !seenOf()[a.id];
+  function markSeen(id) {
+    const S = K.S; if (!S) return;
+    const m = Object.assign({}, seenOf()); if (m[id]) return;
+    m[id] = C.ymd(); S.meta.rdSeen = m; K.saveMeta('rdSeen');
+  }
+  const asOf = a => { const p = String(a.d || '').split('-'); return p.length === 2 ? `${+p[0]}年${+p[1]}月時点の情報` : ''; };
+  /* 足した話題の種目のやり方（トレーニング中のカードに出す） */
+  function tipOf(id) { let t = ''; K.RD.forEach(a => (a.ex || []).forEach(y => { if (y[0] === id) t = y[5]; })); return t; }
   const live = e => !!(e && !e.deleted);
   const nm = s => String(s).replace(/\s|　/g, '');
   const has = (id, name) => { const S = K.S; if (!S) return false; if (live(S.ex.get(id))) return true; return !!name && [...S.ex.values()].some(e => live(e) && nm(e.name) === nm(name)); };
@@ -71,8 +86,8 @@ window.K = window.K || {};
 
   /* 今日の画面の小さなカード */
   function card() {
-    const a = todayOf(C.ymd());
-    return `<button class="card rdq" data-rd="${esc(a.id)}"><span class="rdk">今日のコラム</span><b>${esc(a.t)}</b><span class="mx">${esc(a.s)}</span></button>`;
+    const a = pick(C.ymd(), seenOf());
+    return `<button class="card rdq" data-rd="${esc(a.id)}"><span class="rdk">今日のコラム${isNew(a) ? '<span class="rdnew">まだ読んでいない</span>' : ''}</span><b>${esc(a.t)}</b><span class="mx">${esc(a.s)}</span></button>`;
   }
 
   const exRow = x => {
@@ -84,22 +99,22 @@ window.K = window.K || {};
   function html(a) {
     return `<div class="sheet edsh g rds" role="dialog" aria-modal="true" aria-label="${esc(a.t)}">
       <div class="ph"><b>${esc(a.t)}</b><button class="rdc" data-rdx>閉じる</button></div>
-      <p class="note">${AS_OF}</p>
+      <p class="note">${asOf(a)}</p>
       ${a.p.map(x => `<p class="rdp">${esc(x)}</p>`).join('')}
       ${a.ex ? `<span class="qh">練習できる種目</span>${a.ex.map(exRow).join('')}` : ''}
       <span class="qh">出典</span>
       <ul class="rdsrc">${a.src.map(s => `<li><a href="${esc(s[1])}" target="_blank" rel="noopener noreferrer">${esc(s[0])}</a></li>`).join('')}</ul>
       <span class="qh">ほかのコラム</span>
-      <div class="chips wrap">${K.RD.filter(b => b !== a).map(b => `<button class="chip" data-rdgo="${esc(b.id)}">${esc(b.t)}</button>`).join('')}</div>
+      <div class="chips wrap">${K.RD.filter(b => b !== a).map(b => `<button class="chip${isNew(b) ? '' : ' rdrd'}" data-rdgo="${esc(b.id)}">${esc(b.t)}${isNew(b) ? '' : `<span class="rdok">${K.I.check}読んだ</span>`}</button>`).join('')}</div>
       <div class="rb"><button class="go" data-rdx>閉じる</button></div></div>`;
   }
 
   function open(id) {
     const a = byId(id); if (!a) return;
-    close(); K.hideToast(); added = new Set();
+    close(); K.hideToast(); added = new Set(); markSeen(a.id);
     const w = document.createElement('div'); w.className = 'shade'; w.id = 'rdw'; w.dataset.id = a.id;
     w.innerHTML = html(a);
-    w.addEventListener('click', ev => { if (ev.target === w) close(); });
+    w.addEventListener('click', ev => { if (ev.target === w) { close(); K.render(); } });
     document.body.appendChild(w);
   }
   function close() { const w = $('#rdw'); if (!w) return; const a = document.activeElement; if (a && w.contains(a)) a.blur(); w.remove(); }
@@ -125,9 +140,9 @@ window.K = window.K || {};
     const b = ev.target.closest('button'); if (!b || !w.contains(b)) return;
     if (b.dataset.rdadd) { add(b.dataset.rdadd); return; }
     if (b.dataset.rdun) { undo(b.dataset.rdun); return; }
-    if (b.dataset.rdgo) { w.dataset.id = b.dataset.rdgo; redraw(); w.querySelector('.sheet').scrollTop = 0; return; }
-    if (b.dataset.rdx != null) { close(); return; }
+    if (b.dataset.rdgo) { w.dataset.id = b.dataset.rdgo; markSeen(b.dataset.rdgo); redraw(); w.querySelector('.sheet').scrollTop = 0; return; }
+    if (b.dataset.rdx != null) { close(); K.render(); return; } /* 読んだ印を今日の画面にも反映 */
   });
 
-  K.rd = { card, open, close, todayOf, byId };
+  K.rd = { card, open, close, todayOf, pick, tipOf, asOf, byId };
 })();

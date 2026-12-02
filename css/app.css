@@ -463,7 +463,13 @@ a.go{text-decoration:none}
 
 /* v1.0.21 読みもの（コラム・話題の種目） */
 .rdq{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:8px;text-align:left}
-.rdq .rdk{font-size:12px;font-weight:700;color:var(--pri)}
+.rdq .rdk{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--pri)}
+.rdnew{font-size:11px;font-weight:700;color:var(--pri-ink);background:var(--pri);padding:1px 8px;border-radius:999px}
+.rds .chip.rdrd{color:var(--mute)}
+.rdok{display:inline-flex;align-items:center;gap:2px;margin-left:8px;font-size:12px;font-weight:400;white-space:nowrap}
+.rdok svg{width:14px;height:14px}
+.rdtip{margin:0 12px 6px;font-size:13px;line-height:1.5;color:var(--mute)}
+.rdtip b{margin-right:6px;color:var(--ink)}
 .rdq b{font-size:15px}
 .rdq .mx{margin:0;font-size:13px;color:var(--mute)}
 #rdw .sheet{max-height:calc(100% - env(safe-area-inset-top,0px) - 24px);overflow-y:auto}

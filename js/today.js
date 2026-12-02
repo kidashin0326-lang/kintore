@@ -181,6 +181,7 @@ window.K = window.K || {};
     const hist = C.histOf(it.ex, S.sessions, s.id);
     const tg = k === 'w' ? (ex.target || (it.sets.find(x => x.tg) || {}).tg || null) : null;
     h += `<p class="coach c-${c.t}">${I[c.t]}<span><b>${CT[c.t]}</b>${esc(c.m)}</span></p>`;
+    const tip = K.rd.tipOf(it.ex); if (tip) h += `<p class="rdtip"><b>やり方</b>${esc(tip)}</p>`; /* コラムから足した種目だけ */
     h += `<div class="lastr"><span>${c.last ? '前回 ' + c.last.split(' / ').map(g => `<span class="nw">${esc(g)}</span>`).join(' / ') : '前回の記録なし'}</span>${k === 'w' && tg ? `<span class="tgr">目標<button class="tgb" data-tg="-1" aria-label="目標回数を減らす">−</button><b>${tg}回</b><button class="tgb" data-tg="1" aria-label="目標回数を増やす">＋</button></span>` : ''}</div><ol class="sets">`;
     h += it.sets.map((x, j) => {
       let mark = '';
