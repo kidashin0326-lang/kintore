@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.8';
+  K.VER = '1.0.9';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -161,7 +161,7 @@ window.K = window.K || {};
     }
     document.addEventListener('visibilitychange', () => {
       /* 裏に回る時は、待たせている保存をすぐ書く */
-      if (document.visibilityState !== 'visible') { if (K.today && K.today.flush) K.today.flush(); return; }
+      if (document.visibilityState !== 'visible') { if (K.today && K.today.flush) K.today.flush(); if (K.hist && K.hist.flush) K.hist.flush(); return; }
       /* 記録中に届いた新しい版は、記録していない時に戻ってきたら入れる */
       if (K.updPending && !S.cur) { location.reload(); return; }
       const had = S.cur; closeStale();

@@ -167,5 +167,18 @@ window.K = window.K || {};
     }).sort((a, b) => big(b.gap) - big(a.gap) || (a.md || '').localeCompare(b.md || '') || a.i - b.i);
   };
 
-  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, kindOf, stepOf, work, metric, U, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank, pick };
+  /* 一番上を「おすすめ」にするか（rec）と、休みの案内を出すか（rest）。list＝pick の結果を種目のあるメニューが先になるよう並べたもの */
+  const recOf = (list, ok, doneToday) => {
+    const t = list[0], g = !!t && ok(t.m), tired = g && t.gap != null && t.gap <= 1;
+    return { rec: !doneToday && g && !tired, rest: !doneToday && tired };
+  };
+  /* メニューの下に出す「いつやったか」の文。pn＝部位名・ago＝そのメニューを最後にやってからの日数・pgap＝その部位・top＝おすすめの一番上 */
+  const whenText = (pn, ago, pgap, top) => {
+    let w = ago == null ? 'まだやっていません' : ago === 0 ? '今日やりました' : ago === 1 ? '昨日やりました' : `前回 ${ago}日前`;
+    if (pn && pgap != null && pgap <= 1 && (ago == null || pgap < ago)) w = `${pn}は${pgap ? '昨日' : '今日'}やりました`;
+    if (top && pn && (pgap != null || ago == null)) w = pgap == null ? `${pn}はまだ記録がありません` : `${pn}は${pgap}日前が最後`;
+    return w;
+  };
+
+  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, kindOf, stepOf, work, metric, U, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank, pick, recOf, whenText };
 })();

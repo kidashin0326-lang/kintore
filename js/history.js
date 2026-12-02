@@ -6,6 +6,10 @@ window.K = window.K || {};
 
   const exOf = id => S.ex.get(id) || { id, name: '（消えた種目）', type: 'bw', part: 'core' };
   const kOf = id => C.kindOf(exOf(id));
+  /* 打っている途中の保存（0.4秒待つ）。消した回は保存し直さない */
+  let hT = 0, hS = null;
+  const flush = () => { clearTimeout(hT); hT = 0; const s = hS; hS = null; if (s && S.sessions.includes(s)) K.saveSes(s); };
+  const put = (x, k, v) => { if (k === 'w') x.w = C.r2(v); else if (k === 'km') x.km = Math.max(.01, C.r2(v)); else if (k === 'r') x.r = Math.max(1, Math.round(v)); else x.s = Math.max(1, Math.round(v)); };
   const doneItems = s => s.items.filter(it => it.sets.some(x => x.done));
   const vol = s => s.items.reduce((t, it) => kOf(it.ex) === 'w' ? t + C.work(it.sets).reduce((a, x) => a + x.w * x.r, 0) : t, 0);
   const list = () => S.sessions.filter(s => s.status === 'open' || K.hasDone(s)).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.startedAt - a.startedAt);
@@ -81,15 +85,22 @@ window.K = window.K || {};
       if (b.dataset.del) { const [i, j] = b.dataset.del.split(':').map(Number); delSet(s, i, j); return; }
       if (b.dataset.delday != null) delDay(s);
     });
+    const cell = t => {
+      if (!t.classList.contains('hin')) return null;
+      const s = view && S.sessions.find(x => x.id === view); if (!s) return null;
+      const x = s.items[+t.dataset.i] && s.items[+t.dataset.i].sets[+t.dataset.j];
+      return x ? { s, x } : null;
+    };
+    root.addEventListener('input', ev => {
+      const t = ev.target, c = cell(t); if (!c) return;
+      const v = parseFloat(K.half(t.value)); if (!isFinite(v) || v < 0) return;
+      put(c.x, t.dataset.k, v); hS = c.s; clearTimeout(hT); hT = setTimeout(flush, 400);
+    });
     root.addEventListener('change', ev => {
-      const t = ev.target; if (!t.classList.contains('hin')) return;
-      const s = view && S.sessions.find(x => x.id === view); if (!s) return;
-      const x = s.items[+t.dataset.i] && s.items[+t.dataset.i].sets[+t.dataset.j]; if (!x) return;
-      const k = t.dataset.k, v = parseFloat(K.half(t.value));
-      if (isFinite(v) && v >= 0) {
-        if (k === 'w') x.w = C.r2(v); else if (k === 'km') x.km = Math.max(.01, C.r2(v)); else if (k === 'r') x.r = Math.max(1, Math.round(v)); else x.s = Math.max(1, Math.round(v));
-        K.saveSes(s);
-      }
+      const t = ev.target, c = cell(t); if (!c) return;
+      const { s, x } = c, k = t.dataset.k, v = parseFloat(K.half(t.value));
+      if (isFinite(v) && v >= 0) { put(x, k, v); hS = s; }
+      flush();
       t.value = k === 'w' ? f(x.w) : k === 'km' ? f(x.km) : x[k];
     });
     root.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.classList.contains('hin')) ev.target.blur(); });
@@ -115,7 +126,7 @@ window.K = window.K || {};
     if (sc) sc.scrollTop = 0; if (el) el.scrollIntoView({ block: 'start' });
   }
 
-  K.hist = { render, open: openDay, edit: editFrom };
+  K.hist = { render, open: openDay, edit: editFrom, flush };
 
   /* ---------- カレンダー：今週の目標・連続・月の印 ---------- */
   let calY = 0, calM = -1; /* 表示中の年・月（月は0始まり） */

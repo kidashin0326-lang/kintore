@@ -39,13 +39,11 @@ window.K = window.K || {};
       const ok = m => m.ex.some(id => { const e = S.ex.get(id); return e && !e.deleted; });
       const all = C.pick(ms, S.sessions, id => { const e = S.ex.get(id); return e ? e.part : ''; }, today);
       const list = all.filter(x => ok(x.m)).concat(all.filter(x => !ok(x.m)));
-      const tired = ok(list[0].m) && list[0].gap != null && list[0].gap <= 1, rec = !doneToday.length && ok(list[0].m) && !tired;
-      h += K.lv.card() + `<p class="lead">${tired && !doneToday.length ? 'どのメニューも昨日か今日やったばかりです。休むのもトレーニングのうちです' : '押すとすぐ記録が始まります'}</p>` + list.map(({ m, md, pgap }, i) => {
+      const { rec, rest } = C.recOf(list, ok, doneToday.length);
+      h += K.lv.card() + `<p class="lead">${rest ? 'どのメニューも昨日か今日やったばかりです。休むのもトレーニングのうちです' : '押すとすぐ記録が始まります'}</p>` + list.map(({ m, md, pgap }, i) => {
         const names = m.ex.map(id => S.ex.get(id)).filter(e => e && !e.deleted).map(e => e.name);
         const pn = K.P[m.part] || '', ago = md ? C.dayDiff(md, today) : null, top = rec && i === 0;
-        let when = ago == null ? 'まだやっていません' : ago === 0 ? '今日やりました' : ago === 1 ? '昨日やりました' : `前回 ${ago}日前`;
-        if (pn && pgap != null && pgap <= 1 && (ago == null || pgap < ago)) when = `${pn}は${pgap ? '昨日' : '今日'}やりました`;
-        if (top && pn && (pgap != null || ago == null)) when = pgap == null ? `${pn}はまだ記録がありません` : `${pn}は${pgap}日前が最後`;
+        const when = C.whenText(pn, ago, pgap, top);
         return `<button class="card mcard${top ? ' next' : ''}" data-start="${m.id}"><div class="hh"><b>${esc(m.name)}<span class="pill">${pn}</span></b><span class="stb">始める${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${top ? 'おすすめ・' : ''}${when}</p></button>`;
       }).join('');
       h += K.bw.quick();
