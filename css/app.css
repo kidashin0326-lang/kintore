@@ -1,9 +1,15 @@
-/* デザインのルール集（見本B）
-   色   背景 --bg / カード --card / 明るいカード --card2 / 区切り線 --line / ボタン枠 --edge / 部位の印 --tag
-        文字 --ink / 薄い文字 --mute / 主役 --pri（押すもの・達成だけ）/ 自己ベスト --pr（自己ベストだけ）
-   文字 12 / 13 / 15(本文) / 17 / 22(一覧の数字) / 28(見出し) / 64(入力の数字) / 112(タイマー・自己ベスト)
-   余白 4 / 8 / 12 / 16 / 24 / 32　　角丸 4 / 6 / 10 / 999
-   押す場所 最小44pt、主なボタン56〜60pt。光は --glow 1種類で .go だけ
+/* デザインのルール集（見本B）— 新しい部品はここに合わせる
+   色     背景 --bg / カード --card / 明るいカード --card2 / 区切り線 --line / ボタン枠 --edge / 部位の印 --tag
+          文字 --ink / 薄い文字 --mute / 主役 --pri（押すもの・達成だけ）/ 自己ベスト --pr（自己ベストだけ。注意書きには使わない）
+   文字   12 補足 / 13 説明・小さいボタン / 15 本文 / 17 カードの名前 / 20〜24 画面の見出し
+          数字は --num：22〜40 一覧・カード / 56〜80 入力・タイマー・自己ベスト
+   余白   4 / 8 / 12 / 16 / 24 / 32。画面の左右は16、カードの中も左右16（どの画面も文字の左端がそろう）
+   角丸   4 小物 / --rs 6 ボタン・入力 / --r 10 カード / 999 丸い札・つまみ
+   ボタン 3種類だけ
+          主  .go    水色で塗る。1画面に1つ。光は --glow で .go だけ
+          副  .sec（横いっぱい）/ .mg（小さい）/ .pm・.tgb（±）/ .chip・.ty（選ぶ）＝ --card2 の塗り＋ --edge の枠
+          文字 .bk / .rm / .wk / .bwm / .danger など＝枠なし。消す・やめる系は薄い文字（--mute）で目立たせない
+   押す所 最小44pt、主なボタン56pt
    数字の書体 Barlow Condensed は fonts/ に置いたら @font-face を足す（無い間は端末の文字） */
 :root{color-scheme:dark;
   --bg:#060912;--card:#0D1321;--card2:#141C2E;--line:#1F2A42;--edge:#5A6680;--tag:#26365A;
@@ -166,9 +172,9 @@ button.row,label.row{width:100%;text-align:left;cursor:pointer}
 .warn p{margin:0 0 12px;font-size:15px}
 .warn .wt{display:flex;align-items:center;gap:8px;font-weight:700}
 .warn .wt svg{width:20px;height:20px}
-.sub2{font-size:13px;color:var(--mute);margin:16px 4px}
+.sub2{font-size:13px;color:var(--mute);margin:16px 0}
 .sel{height:44px;padding:0 12px;border-radius:var(--rs);border:1px solid var(--edge);background:var(--card2);color:var(--ink);font:500 15px var(--jp)}
-.danger{width:100%;min-height:52px;margin-top:16px;border-radius:var(--rs);border:1px solid var(--edge);color:var(--mute);font-weight:700}
+.danger{width:100%;min-height:44px;margin-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 .ib{flex:none;min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--mute);font-size:15px}
 .ib:disabled{opacity:.3;cursor:default}
 .mrow{display:flex;align-items:center;gap:4px;min-height:48px;border-top:1px solid var(--line)}
@@ -418,5 +424,5 @@ button:active:not(:disabled){opacity:.7}
 @keyframes tick{50%{transform:scale(1.3)}}
 .rb.one{grid-template-columns:1fr}
 .edsh .rb+.go{margin-top:8px}
-.resum{margin-top:8px;color:var(--mute)}
+.sec.quiet{margin-top:8px;color:var(--mute)}
 .bwdel{margin-top:8px;color:var(--mute);font-weight:400}

@@ -45,13 +45,13 @@ window.K = window.K || {};
       const all = C.pick(ms, S.sessions, id => { const e = S.ex.get(id); return e ? e.part : ''; }, today);
       const list = all.filter(x => ok(x.m)).concat(all.filter(x => !ok(x.m)));
       const { rec, rest } = C.recOf(list, ok, doneToday.length);
-      h += K.lv.card() + `<p class="lead">${rest ? 'どのメニューも昨日か今日やったばかりです。休むのもトレーニングのうちです' : '押すとすぐ記録が始まります'}</p>` + list.map(({ m, md, pgap }, i) => {
+      h += `<p class="lead">${rest ? 'どのメニューも昨日か今日やったばかりです。休むのもトレーニングのうちです' : '押すとすぐ記録が始まります'}</p>` + list.map(({ m, md, pgap }, i) => {
         const names = m.ex.map(id => S.ex.get(id)).filter(e => e && !e.deleted).map(e => e.name);
         const pn = K.P[m.part] || '', ago = md ? C.dayDiff(md, today) : null, top = rec && i === 0;
         const when = C.whenText(pn, ago, pgap, top);
         return `<button class="card mcard${top ? ' next' : ''}" ${names.length ? 'data-start' : 'data-medit'}="${m.id}"><div class="hh"><b>${esc(m.name)}<span class="pill">${pn}</span></b><span class="stb">${names.length ? '始める' : '種目を足す'}${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${top ? 'おすすめ・' : ''}${when}</p></button>`;
       }).join('');
-      h += K.bw.quick();
+      h += K.bw.quick() + K.lv.card();
       if (doneToday.length) h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p>`;
     }
     $('#s-today').innerHTML = h + '</div>';
@@ -120,7 +120,7 @@ window.K = window.K || {};
       ${prs ? `<div class="card prsum"><b>自己ベスト ${prs}回</b><span>記録を更新しました</span></div>` : ''}
       <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`}${wk.streak ? `・<span class="nw">${wk.streak}週連続</span>` : ''}</span></div>
       <div class="card"><ul class="hl">${rows}</ul></div>
-      <button class="go" data-sumx>閉じる</button><button class="sec resum" data-resum>記録を再開する</button></div>`;
+      <button class="go" data-sumx>閉じる</button><button class="sec quiet" data-resum>記録を再開する</button></div>`;
     K.lv.grow(s, vol);
   }
 
