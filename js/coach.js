@@ -151,20 +151,23 @@ window.K = window.K || {};
   const isStale = (s, now) => s.status === 'open' && now - (s.lastAt || s.startedAt || 0) >= STALE;
 
   /* 今日のおすすめ：メニューの部位を最後にやった日（どのメニューでも、その部位の種目を1セット以上）か、そのメニュー自体を最後にやった日の新しい方から、空いた日数が長い順。
-     まだ一度もやっていない部位が先頭。同じなら、そのメニューを前にやった日が古い方 → 元の並び */
+     まだ一度もやっていない部位が先頭。同じなら、そのメニューを前にやった日が古い方 → 元の並び。
+     ただし OLD 日を超えて空いたメニュー（一度もやっていないメニューは、最初の記録から OLD 日を超えた後）は、使っていないものとして後ろに回す */
+  const OLD = 30;
   const pick = (menus, sessions, partOf, today) => {
     const pl = {}, ml = {}, up = (o, k, d) => { if (k && !(o[k] >= d)) o[k] = d; };
+    let first = null;
     sessions.forEach(s => {
       if (s.date > today) return;
       let any = false;
       s.items.forEach(it => { if (it.sets.some(x => x.done)) { any = true; up(pl, partOf(it.ex), s.date); } });
-      if (any) up(ml, s.menuId, s.date);
+      if (any) { up(ml, s.menuId, s.date); if (!first || s.date < first) first = s.date; }
     });
-    const big = x => x == null ? 1e9 : x;
+    const big = x => x == null ? 1e9 : x, since = first ? dayDiff(first, today) : 0;
     return menus.map((m, i) => {
-      const pd = pl[m.part] || null, md = ml[m.id] || null, d = pd && md ? (pd > md ? pd : md) : pd || md;
-      return { m, i, md, pgap: pd ? dayDiff(pd, today) : null, gap: d ? dayDiff(d, today) : null };
-    }).sort((a, b) => big(b.gap) - big(a.gap) || (a.md || '').localeCompare(b.md || '') || a.i - b.i);
+      const pd = pl[m.part] || null, md = ml[m.id] || null, d = pd && md ? (pd > md ? pd : md) : pd || md, gap = d ? dayDiff(d, today) : null;
+      return { m, i, md, pgap: pd ? dayDiff(pd, today) : null, gap, old: (gap == null ? since : gap) > OLD };
+    }).sort((a, b) => a.old - b.old || big(b.gap) - big(a.gap) || (a.md || '').localeCompare(b.md || '') || a.i - b.i);
   };
 
   /* 一番上を「おすすめ」にするか（rec）と、休みの案内を出すか（rest）。list＝pick の結果を種目のあるメニューが先になるよう並べたもの */
