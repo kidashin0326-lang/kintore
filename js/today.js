@@ -59,7 +59,7 @@ window.K = window.K || {};
         if (hero && i === 0) return `<button class="card mcard hero" data-start="${esc(m.id)}"><div class="hh">${pn ? `<span class="pill">${pn}</span>` : ''}<span class="ml">${top ? 'おすすめ・' : ''}${when}</span></div><p class="mx">${esc(names.join('・'))}</p><span class="go">${I.check}始める</span></button>` + (list.length > 1 ? '<p class="oth">ほかのメニュー</p>' : '');
         return `<button class="card mcard" ${names.length ? 'data-start' : 'data-medit'}="${esc(m.id)}"><div class="hh"><b>${esc(m.name)}<span class="pill">${pn}</span></b><span class="stb">${names.length ? '始める' : '種目を足す'}${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${when}</p></button>`;
       }).join('');
-      h += K.bw.quick() + K.lv.card();
+      h += `<button class="sec aib" data-ai>AIトレーナーに相談${I.go}</button>` + K.bw.quick() + K.lv.card();
       if (doneToday.length) h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p>`;
     }
     $('#s-today').innerHTML = head + h1 + '</h1></header><div class="scr g">' + h + '</div>';
@@ -135,6 +135,7 @@ window.K = window.K || {};
       ${prs ? `<div class="card prsum"><b>自己ベスト ${prs}回</b><span>記録を更新しました</span></div>` : ''}
       <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`}${dn > 1 ? `・<span class="nw">${dn}日連続</span>` : ''}</span></div>
       <div class="card"><ul class="hl">${rows}</ul></div>
+      <button class="sec aib" data-ai="${esc(s.id)}">この回をAIトレーナーに見てもらう${I.go}</button>
       <button class="go" data-sumx>閉じる</button><button class="sec quiet" data-resum>記録を再開する</button></div>`;
     K.lv.grow(s, vol);
   }
@@ -499,6 +500,7 @@ window.K = window.K || {};
       if (b.dataset.cal != null) { K.go('cal'); return; }
       if (b.dataset.lv != null) { K.lv.toggle(); return; }
       if (b.dataset.bw != null) { K.bw.open(); return; }
+      if (b.dataset.ai != null) { K.ai.open(b.dataset.ai || null); return; }
       if (b.dataset.sumx != null) { sumId = null; render(); return; }
       if (b.dataset.resum != null) { resume(); return; }
       if (b.dataset.medit) { K.go('set'); K.settings.menu(b.dataset.medit); return; }

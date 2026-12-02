@@ -450,3 +450,13 @@ button:active:not(:disabled){opacity:.7}
 .mcard.hero .mx{font-size:15px;color:var(--ink);margin-bottom:12px}
 .mcard.hero .go{display:flex;align-items:center;justify-content:center;gap:8px}
 .oth{margin:16px 0 8px;font-size:13px;font-weight:700;color:var(--mute)}
+
+/* 版1.0.20：AIトレーナーに相談 */
+.aib{display:flex;align-items:center;justify-content:center;gap:4px;margin:8px 0}
+.aib svg{width:16px;height:16px}
+.ait{height:auto;padding:10px 12px;font-size:16px;line-height:1.5;resize:none}
+.aiout{margin-top:8px;font-size:16px;height:160px}
+#aiw .sheet{max-height:100%;overflow-y:auto} /* 小さい画面でキーボードが出ても上が切れない */
+.aim:empty{display:none}
+.aim{margin:8px 0 0;color:var(--ink)}
+a.go{text-decoration:none}
