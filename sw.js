@@ -1,5 +1,5 @@
 /* オフライン用の仕組み。版を上げる時は js/app.js の K.VER・index.html の ?v= と同じにする */
-const VER = '1.0.11';
+const VER = '1.0.12';
 const CACHE = 'kintore-' + VER;
 const Q = '?v=' + VER;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './css/app.css' + Q]
@@ -18,7 +18,10 @@ self.addEventListener('fetch', e => {
   if (r.mode === 'navigate') {
     const u = r.url.split(/[?#]/)[0], scope = self.registration.scope;
     if (u !== scope && u !== scope + 'index.html') return; /* テストページなどは触らない */
-    const net = fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put('./index.html', c)); } return res; });
+    const net = fetch(r).then(res => {
+      if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put('./index.html', c)); return res; }
+      return caches.match('./index.html').then(h => h || res); /* エラーのページより保存した分 */
+    });
     const late = new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match('./index.html')).then(h => h || net);
     e.respondWith(Promise.race([net.catch(() => caches.match('./index.html')), late]).then(res => res || caches.match('./index.html')).catch(() => caches.match('./index.html')));
     return;

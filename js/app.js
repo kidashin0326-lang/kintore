@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.11';
+  K.VER = '1.0.12';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -169,6 +169,16 @@ window.K = window.K || {};
       if (K.reg) K.reg.update().catch(() => { });
       if (had !== S.cur || S.tab === 'today' || S.tab === 'cal') K.render();
     });
+
+    /* 画面を出したまま終わり忘れた回も、最後のセットから6時間たったら締めて、画面の点灯をやめる（1分ごとに確認） */
+    setInterval(() => {
+      if (document.visibilityState !== 'visible' || !S.cur || !K.coach.isStale(S.cur, Date.now())) return;
+      if (K.today && K.today.flush) K.today.flush();
+      closeStale(); if (S.cur) return;
+      K.wake(false);
+      if (K.updPending) { location.reload(); return; }
+      K.render();
+    }, 60e3);
 
     K.go('today');
     if (S.cur) K.wake(true);
