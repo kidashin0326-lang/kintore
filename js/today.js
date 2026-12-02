@@ -156,7 +156,7 @@ window.K = window.K || {};
       return `<li class="set${x.done ? ' done' : ''}${j === a ? ' now' : ''}"><span class="lab">${x.done ? I.check : x.wu ? 'W' : no(it, j)}</span><button class="val sv" data-ed="${j}" aria-label="${lbl(it, j)}の数字を直す">${val(k, x)}${x.wu ? '<span class="wu">ウォームアップ</span>' : ''}${I.pen}</button><span class="right">${mark}${x.done ? `<button class="x" data-j="${j}">取消</button>` : ''}</span></li>`;
     }).join('');
     const canDel = it.sets.some(x => !x.done);
-    return h + `</ol><div class="exf">${k === 'w' ? `<button class="rm" data-act="wu">＋ウォームアップ</button>` : ''}<button class="rm" data-act="add">＋セット</button>${canDel ? '<button class="rm" data-act="del">−セット</button>' : ''}<button class="rm out" data-rm="${i}">${I.rm}今日は外す</button></div></section>`;
+    return h + `</ol><div class="exf"><button class="rm out" data-rm="${i}">${I.rm}今日は外す</button><span class="exb">${k === 'w' ? `<button class="rm" data-act="wu">＋ウォームアップ</button>` : ''}<button class="rm" data-act="add">＋セット</button>${canDel ? '<button class="rm" data-act="del">−セット</button>' : ''}</span></div></section>`;
   }
   /* 初めての記録の時だけ出す使い方（「わかった」で以後は出さない） */
   const tipSeen = () => !!S.meta.settings.tip1;

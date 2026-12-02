@@ -248,7 +248,8 @@ li.it>button.nm{flex:1;display:flex;flex-direction:column;text-align:left;min-he
 .swx svg,.rm svg{width:20px;height:20px}
 .exf{display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px 12px}
 .exf .rm{border:1px solid var(--edge);border-radius:var(--rs);background:var(--card2);color:var(--ink)}
-.exf .rm.out{order:-1;margin-right:auto;border-color:var(--line);background:none;color:var(--mute)}
+.exb{display:flex;gap:8px;margin-left:auto}
+.exf .rm.out{margin-right:auto;border-color:var(--line);background:none;color:var(--mute)}
 .rm{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;font-size:13px;color:var(--mute)}
 .offs{margin:16px 0 8px}
 .offh{font-size:13px;color:var(--mute);margin:0 4px 8px}
