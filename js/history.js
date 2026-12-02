@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   const C = K.coach, S = K.S, $ = K.$, esc = K.esc, I = K.I, f = K.f;
-  let view = null; /* 修正中の回のid */
+  let view = null, mode = 'day', from = null; /* view＝修正中の回のid / mode＝一覧の並べ方（day＝日付ごと・ex＝種目ごと） / from＝種目ごとの画面から開いた時の種目id */
 
   const exOf = id => S.ex.get(id) || { id, name: '（消えた種目）', type: 'bw', part: 'core' };
   const kOf = id => C.kindOf(exOf(id));
@@ -12,12 +12,14 @@ window.K = window.K || {};
 
   function render() {
     const s = view && S.sessions.find(x => x.id === view);
-    if (s && s.status !== 'open') edit(s); else { view = null; listView(); }
+    if (s && s.status !== 'open') edit(s); else { view = null; if (mode === 'ex') K.prog.render(head); else listView(); }
   }
+  /* 一覧の見出し（日付ごと／種目ごとの切り替え付き） */
+  const head = sub => `<header class="top g"><div class="date"><span>${sub}</span></div><h1>履歴</h1><div class="seg s2" role="group" aria-label="一覧の並べ方">${[['day', '日付ごと'], ['ex', '種目ごと']].map(([k, n]) => `<button data-hm="${k}"${k === mode ? ' aria-pressed="true"' : ''}>${n}</button>`).join('')}</div></header>`;
 
   function listView() {
     const L = list();
-    let h = `<header class="top g"><div class="date"><span>${L.length ? `${new Set(L.map(s => s.date)).size}日分の記録` : ''}</span></div><h1>履歴</h1></header><div class="scr g" id="hlist">`;
+    let h = head(L.length ? `${new Set(L.map(s => s.date)).size}日分の記録` : '') + '<div class="scr g" id="hlist">';
     if (!L.length) h += '<p class="lead">まだ記録がありません。今日の画面からメニューを始めると、ここに日付ごとに並びます。</p>';
     h += L.map(s => {
       const live = s.status === 'open', its = doneItems(s), v = vol(s);
@@ -31,12 +33,12 @@ window.K = window.K || {};
     return `<input class="hin" data-i="${i}" data-j="${j}" data-k="${k}" inputmode="${k === 'w' || k === 'km' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" value="${v}" aria-label="${u}"><span>${u}</span>`;
   }
   function edit(s) {
-    let h = `<header class="top g"><div class="date"><button class="bk" data-back>‹ 履歴</button><span>${esc(s.name)}</span></div><h1>${K.dateJP(s.date)}</h1></header><div class="scr g">`;
+    let h = `<header class="top g"><div class="date"><button class="bk" data-back>‹ ${mode === 'ex' && from ? esc(exOf(from).name) : '履歴'}</button><span>${esc(s.name)}</span></div><h1>${K.dateJP(s.date)}</h1></header><div class="scr g">`;
     h += '<p class="note">数字をタップして直せます。直した内容はすぐ保存されます</p>';
     s.items.forEach((it, i) => {
       if (!it.sets.some(x => x.done)) return;
       const k = kOf(it.ex); let n = 0;
-      h += `<div class="card"><div class="hh"><b>${esc(exOf(it.ex).name)}</b></div>` + it.sets.map((x, j) => {
+      h += `<div class="card" data-x="${esc(it.ex)}"><div class="hh"><b>${esc(exOf(it.ex).name)}</b></div>` + it.sets.map((x, j) => {
         if (!x.done) return '';
         const lab = x.wu ? 'W' : ++n;
         const body = k === 'w' ? inp(i, j, 'w', f(x.w), 'kg') + '×' + inp(i, j, 'r', x.r, '回') : k === 'b' ? inp(i, j, 'r', x.r, '回') : k === 't' ? inp(i, j, 's', x.s, '秒') : inp(i, j, 'km', f(x.km), 'km');
@@ -67,10 +69,12 @@ window.K = window.K || {};
     const root = $('#s-hist');
     root.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.hm) { if (mode !== b.dataset.hm) { mode = b.dataset.hm; K.prog.reset(); render(); const sc = $('#s-hist .scr'); if (sc) sc.scrollTop = 0; } return; }
+      if (!view && mode === 'ex' && K.prog.click(b)) return;
       if (b.dataset.s) {
         const s = S.sessions.find(x => x.id === b.dataset.s); if (!s) return;
         if (s.status === 'open') { K.go('today'); return; }
-        view = s.id; render(); $('#s-hist .scr').scrollTop = 0; return;
+        view = s.id; from = null; render(); $('#s-hist .scr').scrollTop = 0; return;
       }
       if (b.dataset.back != null) { view = null; render(); return; }
       const s = view && S.sessions.find(x => x.id === view); if (!s) return;
@@ -96,13 +100,22 @@ window.K = window.K || {};
   function openDay(d) {
     const ss = list().filter(s => s.date === d); if (!ss.length) return;
     if (ss.length === 1 && ss[0].status === 'open') { K.go('today'); return; }
-    view = ss.length === 1 ? ss[0].id : null;
+    view = ss.length === 1 ? ss[0].id : null; mode = 'day'; from = null;
     K.go('hist');
     const sc = $('#s-hist .scr'), el = !view && document.querySelector(`#s-hist [data-s="${ss[0].id}"]`);
     if (el) el.scrollIntoView({ block: 'start' }); else if (sc) sc.scrollTop = 0;
   }
 
-  K.hist = { render, open: openDay };
+  /* 種目ごとの画面から、その回の修正画面へ（その種目のカードまで送る。戻ると種目の画面） */
+  function editFrom(id, ex) {
+    const s = S.sessions.find(x => x.id === id); if (!s) return;
+    if (s.status === 'open') { K.go('today'); return; }
+    view = id; from = ex || null; render();
+    const sc = $('#s-hist .scr'), el = ex && document.querySelector(`#s-hist [data-x="${CSS.escape(ex)}"]`);
+    if (sc) sc.scrollTop = 0; if (el) el.scrollIntoView({ block: 'start' });
+  }
+
+  K.hist = { render, open: openDay, edit: editFrom };
 
   /* ---------- カレンダー：今週の目標・連続・月の印 ---------- */
   let calY = 0, calM = -1; /* 表示中の年・月（月は0始まり） */

@@ -26,7 +26,7 @@ window.K = window.K || {};
   const work = sets => sets.filter(s => s.done && !s.wu);
   const metric = (k, s) => k === 'w' ? s.w : k === 'b' ? s.r : k === 't' ? s.s : s.km;
   const U = { w: 'kg', b: '回', t: '秒', d: 'km' };
-  const e1 = s => s.w * (1 + s.r / 30);
+  const e1 = s => s.r <= 1 ? s.w : s.w * (1 + s.r / 30); /* 1回だけのセットは重さそのもの */
   const maxW = sets => Math.max(...sets.map(s => s.w));
 
   /* その種目の過去：新しい順 [{id, date, at, sets}]（本番セットが1つ以上ある回だけ。excludeId の回は除く） */

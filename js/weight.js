@@ -3,7 +3,6 @@ window.K = window.K || {};
 (() => {
   const C = K.coach, S = K.S, $ = K.$, f = K.f;
   const MIN = 20, MAX = 300;
-  const RANGES = [['1m', '1か月', 30], ['3m', '3か月', 91], ['1y', '1年', 365], ['all', '全部', 0]];
   let range = '3m', more = false, sh = null; /* sh＝シートで開いている日付 */
 
   const list = () => (Array.isArray(S.meta.bw) ? S.meta.bw : (S.meta.bw = []));
@@ -11,7 +10,6 @@ window.K = window.K || {};
   const kgOf = v => { const s = String(K.half(v)).trim(); if (!/^\d{1,3}(\.\d*)?$/.test(s)) return null; const n = +s; return isFinite(n) && n >= MIN && n <= MAX ? Math.round(n * 10) / 10 : null; };
   const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(Math.round(v * 10) / 10).toFixed(1);
   const k1 = v => (Math.round(v * 10) / 10).toFixed(1); /* 体重は 70.0 のように小数1桁で出す（桁をそろえる） */
-  const shortJP = d => { const [, m, dd] = d.split('-').map(Number); return `${m}/${dd}`; };
   const after = () => { if (S.tab === 'cal') redraw(); else if (S.tab === 'today' && !S.cur) K.render(); };
   function redraw() { const c = document.querySelector('#s-cal .bwc'); if (!c) { K.render(); return; } c.outerHTML = card(); draw(); }
 
@@ -93,7 +91,7 @@ window.K = window.K || {};
     if (!L.length) return h + '<p class="note">朝起きてトイレの後など、毎回同じ時間に測ると推移が分かりやすくなります。記録するとここにグラフが出ます</p></div>';
     const last = L[L.length - 1], prev = L[L.length - 2];
     h += `<div class="bwn"><b>${k1(last.kg)}<small>kg</small></b><span>${K.dateJP(last.d)}${prev ? `・前回から${sgn(last.kg - prev.kg)}kg` : ''}</span></div>`;
-    h += `<div class="seg" role="group" aria-label="グラフの期間">${RANGES.map(([k, n]) => `<button data-bwr="${k}"${k === range ? ' aria-pressed="true"' : ''}>${n}</button>`).join('')}</div>`;
+    h += K.rangeSeg('bwr', range);
     h += '<div class="bwg" id="bwg"></div><p class="note" id="bwsum"></p>';
     const rows = L.slice().reverse(), shown = more ? rows : rows.slice(0, 5);
     h += '<ul class="bwl">' + shown.map(x => {
@@ -107,43 +105,18 @@ window.K = window.K || {};
   /* グラフ（線1本。押すとその日の数字） */
   function draw() {
     const box = $('#bwg'); if (!box) return;
-    const L = list(), days = (RANGES.find(r => r[0] === range) || RANGES[1])[2], today = C.ymd();
-    const from = days ? C.ymd(new Date(Date.now() - (days - 1) * 864e5)) : (L[0] && L[0].d);
+    const L = list(), today = C.ymd(), from = K.rangeFrom(range, L[0] && L[0].d);
     const P = L.filter(x => x.d >= from), sum = $('#bwsum');
     if (P.length < 2) {
       box.innerHTML = `<p class="bwe">${P.length ? 'この期間の記録は1日だけです。2日分たまると線になります' : 'この期間の記録はありません'}</p>`;
       if (sum) sum.textContent = ''; return;
     }
-    const W = Math.max(240, box.clientWidth), H = 160, l = 36, r = 8, t = 8, b = 22;
-    const d0 = C.dayNum(from), d1 = C.dayNum(today), span = Math.max(1, d1 - d0);
-    let lo = Math.min(...P.map(x => x.kg)), hi = Math.max(...P.map(x => x.kg));
-    const pad = Math.max(.5, (hi - lo) * .15); lo = Math.floor((lo - pad) * 2) / 2; hi = Math.ceil((hi + pad) * 2) / 2;
-    const X = d => l + (C.dayNum(d) - d0) / span * (W - l - r), Y = kg => t + (hi - kg) / (hi - lo) * (H - t - b);
-    const pts = P.map(x => [X(x.d), Y(x.kg)]);
-    const grid = [hi, (hi + lo) / 2, lo].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${f(Math.round(v * 10) / 10)}</text>`).join('');
-    const dots = P.length <= 31 ? pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="var(--pri)" stroke="var(--card)" stroke-width="2"/>`).join('') : '';
-    const lp = pts[pts.length - 1];
-    box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="体重の推移 ${K.dateJP(P[0].d)} ${f(P[0].kg)}kg から ${K.dateJP(P[P.length - 1].d)} ${f(P[P.length - 1].kg)}kg">${grid}
-      <text x="${l}" y="${H - 4}">${shortJP(from)}</text><text x="${W - r}" y="${H - 4}" text-anchor="end">${shortJP(today)}</text>
-      <polyline points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--pri)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}
-      <circle cx="${lp[0]}" cy="${lp[1]}" r="5" fill="var(--pri)" stroke="var(--card)" stroke-width="2"/>
-      <g id="bwx" visibility="hidden"><line y1="${t}" y2="${H - b}" stroke="var(--edge)"/><circle r="5" fill="var(--pri)" stroke="var(--ink)" stroke-width="2"/></g></svg><div class="bwt" id="bwt" hidden></div>`;
+    K.chart(box, P.map(x => ({ d: x.d, v: x.kg })), {
+      from, to: today, q: .5,
+      label: `体重の推移 ${K.dateJP(P[0].d)} ${f(P[0].kg)}kg から ${K.dateJP(P[P.length - 1].d)} ${f(P[P.length - 1].kg)}kg`,
+      tip: k => `${K.dateJP(P[k].d)}<b>${k1(P[k].kg)}kg</b>${P[k - 1] ? `<span>${sgn(P[k].kg - P[k - 1].kg)}kg</span>` : ''}`
+    });
     if (sum) sum.textContent = `この期間：${k1(Math.min(...P.map(x => x.kg)))}〜${k1(Math.max(...P.map(x => x.kg)))}kg・最初の記録から${sgn(P[P.length - 1].kg - P[0].kg)}kg。グラフを押すとその日の数字が出ます`;
-    const svg = box.querySelector('svg'), g = $('#bwx'), tip = $('#bwt');
-    const show = ev => {
-      const rc = svg.getBoundingClientRect(), mx = ev.clientX - rc.left;
-      let k = 0; pts.forEach((p, i) => { if (Math.abs(p[0] - mx) < Math.abs(pts[k][0] - mx)) k = i; });
-      const [x, y] = pts[k], q = P[k - 1];
-      g.setAttribute('visibility', 'visible'); g.querySelector('line').setAttribute('x1', x); g.querySelector('line').setAttribute('x2', x);
-      g.querySelector('circle').setAttribute('cx', x); g.querySelector('circle').setAttribute('cy', y);
-      tip.innerHTML = `${K.dateJP(P[k].d)}<b>${k1(P[k].kg)}kg</b>${q ? `<span>${sgn(P[k].kg - q.kg)}kg</span>` : ''}`;
-      tip.hidden = false; tip.style.left = Math.min(Math.max(0, x - tip.offsetWidth / 2), W - tip.offsetWidth) + 'px';
-    };
-    let down = false;
-    svg.addEventListener('pointerdown', ev => { down = true; show(ev); });
-    svg.addEventListener('pointermove', ev => { if (down || ev.pointerType === 'mouse') show(ev); });
-    for (const n of ['pointerup', 'pointercancel']) svg.addEventListener(n, () => { down = false; });
-    svg.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') { g.setAttribute('visibility', 'hidden'); tip.hidden = true; } });
   }
 
   /* カレンダー画面のボタン（history.js のカレンダーが描いた後に呼ぶ） */
