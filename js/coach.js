@@ -79,6 +79,7 @@ window.K = window.K || {};
   /* 今日の提案。t: new=初回 / up=上げる / keep=据え置き / down=下げる
      返す値 { t, m:説明, s:一言(例 62.5kg), sets:[入力の初期値], last:前回の文, tg:目標回数 } */
   function suggest(ex, hist, today) {
+    hist = hist.filter(h => h.date < today); /* 前回＝今日より前の日。同じ日の別の回は数えない */
     const k = kindOf(ex), step = stepOf(ex), tg = targetOf(ex, hist);
     if (!hist.length) {
       const b = blank(ex, tg);

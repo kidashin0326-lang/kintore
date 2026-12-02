@@ -6,6 +6,10 @@ window.K = window.K || {};
   const CA = { up: '↑', keep: '＝', down: '↓', new: '＋' };
   const U = C.U;
   let tmr = 0, ticking = false, swOpen = null, swJust = 0, swS = null, rep = 0, repT = 0, saveT = 0;
+  let goAt = 0;   /* 最後に「完了」系を押した時刻（2度押しよけ） */
+  let shown = '', jump = false; /* 画面に合わせた種目（変わったらそこまで送る） */
+  let tabT = 0, tw = 0; /* 他のタブにいる間の休憩表示。tw＝0:見ていない 1:休憩中 2:音を鳴らした */
+  let tgU = null; /* 目標回数の「元に戻す」用 */
   let sumId = null; /* まとめを出している回のid */
   let ed = null;    /* 直しているセット { it, x }（番号でなく物で持つ。消えたら閉じる） */
 
@@ -15,6 +19,7 @@ window.K = window.K || {};
   const act = it => it.sets.findIndex(s => !s.done);
   const no = (it, j) => it.sets.slice(0, j + 1).filter(x => !x.wu).length;
   const lbl = (it, j) => it.sets[j].wu ? 'ウォームアップ' : no(it, j) + 'セット目';
+  const lblN = (it, j) => it.sets[j].wu ? 'ウォームアップ' : no(it, j) + ' / ' + it.sets.filter(x => !x.wu).length + 'セット目';
   const val = (k, s) => k === 'w' ? `${f(s.w)}<small>kg</small>× ${s.r}<small>回</small>` : k === 'b' ? `${s.r}<small>回</small>` : k === 'd' ? `${f(s.km)}<small>km</small>` : `${s.s}<small>秒</small>`;
   const live = s => s.items.filter(it => !it.off);
   const allDone = s => live(s).every(it => act(it) < 0);
@@ -116,6 +121,7 @@ window.K = window.K || {};
   /* ---------- 記録 ---------- */
   function renderSession() {
     const s = ses();
+    shown = ''; jump = true;
     $('#s-today').innerHTML = `<header class="top slim g"><div class="date"><span>${K.dateJP(s.date)}</span><button class="endb" id="endb">おわる</button></div><h1>${esc(s.name)}</h1><div class="prog"><div class="bar"><i id="pbar"></i></div><span id="prog"></span></div></header><div class="scr g" id="list"></div><div class="panel g" id="panel"></div>`;
     draw();
   }
@@ -127,6 +133,13 @@ window.K = window.K || {};
     $('#prog').textContent = `${fin} / ${lv.length} 種目`;
     $('#pbar').style.width = (lv.length ? fin / lv.length * 100 : 0) + '%';
     drawList(); panel();
+    const key = s.id + ':' + s.cur; if (key !== shown) { shown = key; showCur(s); }
+  }
+  /* 開いた種目のカードを上に出す（1つ目の種目なら一番上から） */
+  function showCur(s) {
+    const L = $('#list'), w = L && L.querySelector(`.exw[data-w="${s.cur}"]`), j = jump; jump = false; if (!w) return;
+    const y = s.items.findIndex(x => !x.off) === s.cur ? 0 : L.scrollTop + w.getBoundingClientRect().top - L.getBoundingClientRect().top - 8;
+    L.scrollTo({ top: Math.max(0, y), behavior: j ? 'auto' : 'smooth' });
   }
   /* 今の種目が外れていたら、残りのある種目へ */
   function fixCur(s) {
@@ -206,7 +219,7 @@ window.K = window.K || {};
       K.placeToast(); return;
     }
     const x = it.sets[a], k = kOf(it);
-    p.innerHTML = `<div class="ph"><b>${esc(exOf(it).name)}</b><span>${lbl(it, a)}</span></div>` + inputs(x, k, 'in') + `<button class="go" id="go">${I.check}セット完了</button>`;
+    p.innerHTML = `<div class="ph"><b>${esc(exOf(it).name)}</b><span>${lblN(it, a)}</span></div>` + inputs(x, k, 'in') + `<button class="go" id="go">${I.check}セット完了</button>`;
     K.placeToast();
   }
   function nextDesc() {
@@ -218,20 +231,23 @@ window.K = window.K || {};
     const { it, x, a } = cur(); if (!x) return '';
     return `<div class="nx">次：<b>${esc(exOf(it).name)}</b>・${lbl(it, a)}</div><div class="sm">${inputs(x, kOf(it), 'in')}</div>`;
   }
+  /* 休憩中でも、次のセットをそのまま記録できるボタン */
+  function goBtn() { const { it, x, a } = cur(); return x ? `<button class="go" id="go">${I.check}${lbl(it, a)} 完了</button>` : ''; }
   function restPanel() {
-    const p = $('#panel'), ne = nextEdit();
-    p.innerHTML = `<div class="rest${ne ? ' wed' : ''}"><div class="rl">休憩中</div><div class="rt" id="rt"></div><div class="rbar"><i id="rbar"></i></div>${ne || `<div class="rn">${nextDesc()}</div>`}<div class="rb"><button class="sec" id="plus">+30秒</button><button class="sec" id="skip">休憩をやめる</button></div></div>`;
+    const p = $('#panel'), ne = nextEdit(), g = goBtn();
+    const top = g ? `<div class="rrow"><button class="sec" id="plus">+30秒</button><div class="rt" id="rt"></div><button class="sec" id="skip">休憩を終える</button></div>` : '<div class="rt" id="rt"></div>';
+    p.innerHTML = `<div class="rest${ne ? ' wed' : ''}"><div class="rl">休憩中</div>${top}<div class="rbar"><i id="rbar"></i></div>${ne || `<div class="rn">${nextDesc()}</div>`}${g || '<div class="rb"><button class="sec" id="plus">+30秒</button><button class="sec" id="skip">休憩を終える</button></div>'}</div>`;
     ticking = true; clearInterval(tmr); tmr = setInterval(tick, 250); tick(); K.placeToast();
   }
   function overPanel(sound) {
     const p = $('#panel'); p.className = 'panel g over';
-    p.innerHTML = `<div class="rest"><div class="rl">休憩おわり<span class="ot" id="ot"></span></div>${nextEdit()}<button class="go" id="resume">次のセットへ</button></div>`;
+    p.innerHTML = `<div class="rest"><div class="rl">休憩おわり<span class="ot" id="ot"></span></div>${nextEdit()}${goBtn() || '<button class="go" id="resume">次のセットへ</button>'}</div>`;
     if (sound) K.beep();
     ticking = false; clearInterval(tmr); tmr = setInterval(tick, 500); tick(); K.placeToast();
   }
   const mmss = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   function tick() {
-    const s = ses(); if (!s || !s.restEnd || S.tab !== 'today') { stopTick(); return; }
+    const s = ses(); if (!s || !s.restEnd || S.tab !== 'today') { stopTick(); if (s && s.restEnd) tabGo(); return; }
     const left = s.restEnd - Date.now();
     if (left > 0) {
       const rt = $('#rt'), b = $('#rbar');
@@ -245,6 +261,17 @@ window.K = window.K || {};
     if (ticking) { if (typing) { const rt = $('#rt'); if (rt) rt.textContent = '0:00'; return; } overPanel(true); return; }
     const o = $('#ot'); if (o) o.textContent = '+' + mmss(Math.floor(-left / 1000));
     else overPanel(false);
+  }
+  function tabGo() { if (tabT) return; tw = 0; tabT = setInterval(tabTick, 500); tabTick(); }
+  function tabTick() {
+    const s = ses(), el = document.querySelector('.tab[data-t="today"]'), lab = el && el.querySelector('.tl'); if (!lab) return;
+    const off = () => { clearInterval(tabT); tabT = 0; tw = 0; el.classList.remove('rst', 'rov'); lab.textContent = '今日'; };
+    if (!s || !s.restEnd || S.tab === 'today') { off(); return; }
+    const left = s.restEnd - Date.now();
+    if (left > 0) { tw = 1; el.classList.add('rst'); el.classList.remove('rov'); lab.textContent = mmss(Math.ceil(left / 1000)); return; }
+    if (!tw) { off(); return; } /* 休憩が終わってから他のタブへ行った時は出さない */
+    if (tw === 1) { tw = 2; K.beep(); }
+    el.classList.remove('rst'); el.classList.add('rov'); lab.textContent = '休憩おわり';
   }
   function stopTick() { clearInterval(tmr); tmr = 0; ticking = false; }
   function endRest() { const s = ses(); s.restEnd = 0; stopTick(); save(); panel(); }
@@ -284,9 +311,9 @@ window.K = window.K || {};
     const x = it.sets[a], ex = exOf(it), k = C.kindOf(ex);
     x.done = 1; x.at = Date.now(); s.lastAt = x.at;
     /* 初回：最初の本番セットの回数を、この種目の目標回数にする */
-    let setTg = false;
+    let setTg = false, tgNew = [];
     if (k === 'w' && !x.wu && !ex.target && S.ex.has(ex.id)) {
-      ex.target = x.r; setTg = true; it.sets.forEach(y => { if (!y.tg) y.tg = x.r; }); K.saveEx(ex);
+      ex.target = x.r; setTg = true; tgNew = it.sets.filter(y => !y.tg); tgNew.forEach(y => { y.tg = x.r; }); K.saveEx(ex);
     }
     const hist = C.histOf(it.ex, S.sessions, s.id), pr = C.prCheck(ex, hist, it.sets.slice(0, a), x);
     if (act(it) < 0) { const n = nextIdx(s); if (n >= 0) s.cur = n; }
@@ -298,7 +325,7 @@ window.K = window.K || {};
       draw();
       K.toast(`${ex.name}の${lbl(it, a)}を記録`, () => {
         if (ses() !== s) return;
-        x.done = 0; delete x.at; if (setTg) { ex.target = null; K.saveEx(ex); }
+        x.done = 0; delete x.at; if (setTg) { ex.target = null; K.saveEx(ex); tgNew.forEach(y => { delete y.tg; }); }
         s.restEnd = 0; s.cur = ci; save(); draw();
       });
     };
@@ -400,9 +427,16 @@ window.K = window.K || {};
     const s = ses(), it = s.items[s.cur], ex = exOf(it);
     const old = ex.target || (it.sets.find(x => x.tg) || {}).tg || 10, nv = Math.max(1, Math.min(50, old + d));
     if (nv === old) return;
+    if (!tgU || tgU.it !== it || Date.now() - tgU.at > 5000) tgU = { it, t: ex.target || null, snap: new Map(it.sets.map(x => [x, [x.r, x.tg]])) };
+    tgU.at = Date.now(); const u = tgU;
     ex.target = nv; K.saveEx(ex);
     it.sets.forEach(x => { if (!x.done && !x.wu) { if (x.r === old) x.r = nv; x.tg = nv; } });
     save(); draw();
+    K.toast(`${ex.name}の目標を${nv}回にしました`, () => {
+      if (ses() !== s) return; tgU = null; ex.target = u.t; K.saveEx(ex);
+      u.snap.forEach(([r, tg], x) => { if (x.done) return; x.r = r; if (tg == null) delete x.tg; else x.tg = tg; });
+      save(); draw();
+    });
   }
 
   /* ---------- セットを直す（セットの数字を押すと開く） ---------- */
@@ -445,6 +479,7 @@ window.K = window.K || {};
       if (b.dataset.eddel != null) { delEd(); return; }
       if (Date.now() - swJust < 400 && b.closest('.exw')) return;
       if (b.dataset.ed != null) { openEd(+b.dataset.ed); return; }
+      if (b.id === 'go' || b.dataset.fin != null || b.dataset.next != null) { if (Date.now() - goAt < 700) return; goAt = Date.now(); }
       if (b.id === 'endb' || b.dataset.fin != null) { finish(); return; }
       if (b.id === 'addex') { openAdd(); return; }
       if (b.dataset.tipok != null) { S.meta.settings.tip1 = 1; K.saveMeta('settings'); const t = b.closest('.tip'); if (t) t.remove(); return; }
@@ -519,7 +554,7 @@ window.K = window.K || {};
   }
 
   function render() {
-    ed = null;
+    ed = null; tabTick();
     if (ses()) { sumId = null; renderSession(); return; }
     /* まとめは終えた日のうちだけ出す（翌日開いたらメニュー選びに戻る。0時をまたいだ回も出す） */
     const sm = sumId && S.sessions.find(x => x.id === sumId && C.ymd(new Date(x.endedAt || 0)) === C.ymd());

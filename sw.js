@@ -1,9 +1,10 @@
 /* オフライン用の仕組み。版を上げる時は js/app.js の K.VER・index.html の ?v= と同じにする */
-const VER = '1.0.15';
+const VER = '1.0.16';
 const CACHE = 'kintore-' + VER;
 const Q = '?v=' + VER;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './css/app.css' + Q]
   .concat(['catalog', 'db', 'coach', 'backup', 'app', 'today', 'sheet', 'level', 'chart', 'weight', 'progress', 'history', 'settings'].map(n => `./js/${n}.js${Q}`));
+const OWN = new Set(FILES.map(u => new URL(u, self.location).href)); /* テストページの ?t= などは保存しない */
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -19,7 +20,7 @@ self.addEventListener('fetch', e => {
     const u = r.url.split(/[?#]/)[0], scope = self.registration.scope;
     if (u !== scope && u !== scope + 'index.html') return; /* テストページなどは触らない */
     const net = fetch(r).then(res => {
-      if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put('./index.html', c)); return res; }
+      if (res.ok) return res; /* 保存し直さない（JSと版がずれないよう、ページは取り込み時の分だけ） */
       return caches.match('./index.html').then(h => h || res); /* エラーのページより保存した分 */
     });
     const late = new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match('./index.html')).then(h => h || net);
@@ -27,7 +28,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(r).then(h => h || fetch(r).then(res => {
-    if (res.ok && res.type === 'basic') { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); }
+    if (res.ok && res.type === 'basic' && OWN.has(r.url)) { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); }
     return res;
   })));
 });

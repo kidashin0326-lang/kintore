@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.15';
+  K.VER = '1.0.16';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -152,6 +152,7 @@ window.K = window.K || {};
       if (b.classList.contains('tab')) { K.hideToast(); K.go(b.dataset.t); }
     });
     window.addEventListener('resize', K.placeToast);
+    document.addEventListener('touchstart', () => { }, { passive: true }); /* iPhoneで押した瞬間の見た目（:active）を効かせる */
     /* キーボードが出たら、その高さを --kb に入れる（シートを持ち上げて「記録する」が隠れないように） */
     const vv = window.visualViewport;
     if (vv) {
