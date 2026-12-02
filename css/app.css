@@ -185,7 +185,7 @@ button.row,label.row{width:100%;text-align:left;cursor:pointer}
 /* 種目を追加 */
 .addex{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:4px 0 8px;border:1px dashed var(--edge);border-radius:var(--r);font-weight:700}
 .addex svg{width:20px;height:20px;color:var(--pri)}
-.shade{position:fixed;inset:0;z-index:15;background:#000b;display:flex;align-items:flex-end;justify-content:center}
+.shade{position:fixed;inset:0;bottom:var(--kb,0px);z-index:15;background:#000b;display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:480px;height:82%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:var(--r) var(--r) 0 0;padding-bottom:env(safe-area-inset-bottom,0px);animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .shh{display:grid;grid-template-columns:80px 1fr 80px;align-items:center;padding-block:4px}
@@ -338,3 +338,6 @@ li.it>button.nm{flex:1;display:flex;flex-direction:column;text-align:left;min-he
 .bwl svg{width:16px;height:16px}
 .bwm{width:100%;min-height:44px;margin-top:4px;border-top:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink)}
 #bw-kg{width:4.6ch;min-width:0}
+/* キーボードが出ている間は、ホームバー分の下の余白はいらない */
+.kbo .sheet{padding-bottom:0}
+.kbo .edsh{padding-bottom:16px}

@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.4';
+  K.VER = '1.0.5';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -152,6 +152,13 @@ window.K = window.K || {};
       if (b.classList.contains('tab')) { K.hideToast(); K.go(b.dataset.t); }
     });
     window.addEventListener('resize', K.placeToast);
+    /* キーボードが出たら、その高さを --kb に入れる（シートを持ち上げて「記録する」が隠れないように） */
+    const vv = window.visualViewport;
+    if (vv) {
+      const kb = () => { const h = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)); const on = h > 80, r = document.documentElement; r.style.setProperty('--kb', (on ? h : 0) + 'px'); r.classList.toggle('kbo', on); };
+      vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb);
+      document.addEventListener('focusin', () => setTimeout(kb, 300)); document.addEventListener('focusout', () => setTimeout(kb, 300));
+    }
     document.addEventListener('visibilitychange', () => {
       /* 裏に回る時は、待たせている保存をすぐ書く */
       if (document.visibilityState !== 'visible') { if (K.today && K.today.flush) K.today.flush(); return; }
