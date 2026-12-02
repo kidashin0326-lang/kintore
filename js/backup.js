@@ -7,7 +7,7 @@ window.K = window.K || {};
     return {
       app: 'kintore', schema: K.db.SCHEMA, ver: K.VER, exportedAt: new Date().toISOString(),
       data: {
-        meta: [{ k: 'settings', v: S.meta.settings }, { k: 'backupAt', v: S.meta.backupAt }],
+        meta: [{ k: 'settings', v: S.meta.settings }, { k: 'backupAt', v: S.meta.backupAt }, { k: 'bw', v: S.meta.bw || [] }],
         exercises: [...S.ex.values()], menus: S.menus, sessions: S.sessions
       }
     };
@@ -38,13 +38,17 @@ window.K = window.K || {};
     for (const s of K.db.STORES) if (!Array.isArray(o.data[s])) return { ok: false, msg: 'ファイルの中身が足りません' };
     const bad = o.data.sessions.some(s => !s || !s.id || !/^\d{4}-\d{2}-\d{2}$/.test(s.date || '') || !Array.isArray(s.items) || s.items.some(it => !it || !it.ex || !Array.isArray(it.sets) || it.sets.some(x => !x || typeof x !== 'object')))
       || o.data.exercises.some(e => !e || !e.id || typeof e.name !== 'string' || !e.name || !K.TY[e.type]) || o.data.menus.some(m => !m || !m.id || !Array.isArray(m.ex));
+    const bwr = o.data.meta.find(r => r && r.k === 'bw'), bw = bwr ? bwr.v : [];
+    if (!Array.isArray(bw) || bw.some(x => !x || !/^\d{4}-\d{2}-\d{2}$/.test(x.d || '') || typeof x.kg !== 'number' || !isFinite(x.kg))) return { ok: false, msg: 'ファイルの体重の記録に読めない部分があります' };
     if (bad) return { ok: false, msg: 'ファイルの中身に読めない部分があります' };
+    /* 体重は 20〜300kg だけ・同じ日は1つ・日付順にそろえてから入れる */
+    if (bwr) { const m = new Map(); for (const x of bw) if (x.kg >= 20 && x.kg <= 300) m.set(x.d, { d: x.d, kg: Math.round(x.kg * 10) / 10 }); bwr.v = [...m.values()].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); }
     const days = new Set(o.data.sessions.filter(s => (s.items || []).some(it => (it.sets || []).some(x => x.done))).map(s => s.date)).size;
     const newest = Math.max(0, ...K.S.sessions.map(s => s.lastAt || 0));
     const at = Date.parse(o.exportedAt) || 0;
     return {
       ok: true, obj: o, at,
-      counts: { days, ex: o.data.exercises.filter(e => !e.deleted).length, menus: o.data.menus.length },
+      counts: { days, ex: o.data.exercises.filter(e => !e.deleted).length, menus: o.data.menus.length, bw: bwr ? bwr.v.length : 0 },
       older: newest > at
     };
   }

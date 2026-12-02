@@ -131,11 +131,14 @@ window.K = window.K || {};
       <div class="card cal"><div class="calh"><button class="ib" data-mv="-1" aria-label="前の月">‹</button><b>${calY}年${calM + 1}月</b><button class="ib" data-mv="1" aria-label="次の月"${isNow ? ' disabled' : ''}>›</button></div>
       <div class="cg cw">${'月火水木金土日'.split('').map(w => `<span>${w}</span>`).join('')}</div><div class="cg">${cells}</div>
       <p class="note">${inMonth ? `この月は${inMonth}日。印の文字は部位、押すとその日の記録が開きます` : 'この月の記録はまだありません'}</p></div>
+      ${K.bw.card()}
       <p class="sub2">週は月曜始まり。週の目標を何週続けて達成したかを「連続」で数えます（今週はまだ途中なので、達成するまで連続は途切れません）。</p></div>`;
+    K.bw.draw();
   }
   document.addEventListener('DOMContentLoaded', () => {
     $('#s-cal').addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
+      if (K.bw.click(b)) return;
       if (b.dataset.day) { openDay(b.dataset.day); return; }
       if (b.dataset.goset != null) { K.settings.home(); K.go('set'); const g = $('#wgoal'); if (g) { g.scrollIntoView({ block: 'center' }); g.focus(); } return; }
       if (b.dataset.mv) { calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } else if (calM > 11) { calM = 0; calY++; } calRender(); }

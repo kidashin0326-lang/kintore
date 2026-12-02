@@ -42,6 +42,7 @@ window.K = window.K || {};
         const when = ago == null ? 'まだやっていません' : ago === 0 ? '今日やりました' : `前回 ${ago}日前`;
         return `<button class="card mcard${i === 0 ? ' next' : ''}" data-start="${m.id}"><div class="hh"><b>${esc(m.name)}<span class="pill">${K.P[m.part] || ''}</span></b><span class="stb">始める${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${i === 0 ? 'おすすめ・' : ''}${when}</p></button>`;
       }).join('');
+      h += K.bw.quick();
       if (doneToday.length) h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p>`;
     }
     $('#s-today').innerHTML = h + '</div>';
@@ -426,6 +427,7 @@ window.K = window.K || {};
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.tpl != null) { makeTemplates(); return; }
       if (b.dataset.cal != null) { K.go('cal'); return; }
+      if (b.dataset.bw != null) { K.bw.open(); return; }
       if (b.dataset.sumx != null) { sumId = null; render(); return; }
       if (b.dataset.mine != null) { K.go('set'); K.settings.newMenu(); return; }
       if (b.dataset.start) { const m = K.menuOf(b.dataset.start); if (m) start(m); return; }

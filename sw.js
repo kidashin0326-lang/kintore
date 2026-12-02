@@ -1,9 +1,9 @@
 /* オフライン用の仕組み。版を上げる時は js/app.js の K.VER・index.html の ?v= と同じにする */
-const VER = '1.0.3';
+const VER = '1.0.4';
 const CACHE = 'kintore-' + VER;
 const Q = '?v=' + VER;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './css/app.css' + Q]
-  .concat(['catalog', 'db', 'coach', 'backup', 'app', 'today', 'sheet', 'history', 'settings'].map(n => `./js/${n}.js${Q}`));
+  .concat(['catalog', 'db', 'coach', 'backup', 'app', 'today', 'sheet', 'weight', 'history', 'settings'].map(n => `./js/${n}.js${Q}`));
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
