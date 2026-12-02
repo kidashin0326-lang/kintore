@@ -12,6 +12,7 @@
 <ol id="out"></ol>
 <script src="js/catalog.js"></script>
 <script src="js/coach.js"></script>
+<script src="js/level.js"></script>
 <script>
 const C = K.coach, res = [];
 const eq = (name, got, want) => res.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got, want });
@@ -110,6 +111,23 @@ eq('同じ日は1回', C.weekStats(['2026-12-01', '2026-12-01', '2026-11-30'], 3
 eq('今週未達でも途切れない', C.weekStats(['2026-11-23', '2026-11-25', '2026-11-27', '2026-11-16', '2026-11-18', '2026-11-20', '2026-12-01'], 3, '2026-12-02').streak, 2);
 eq('今週達成なら数える', C.weekStats(['2026-11-23', '2026-11-25', '2026-11-27', '2026-11-30', '2026-12-01', '2026-12-02'], 3, '2026-12-02').streak, 2);
 eq('先週未達で0', C.weekStats(['2026-11-23', '2026-11-25', '2026-12-01'], 3, '2026-12-02').streak, 0);
+
+/* レベル・称号 */
+const L = K.lv;
+eq('Lv：0kg→1', L.lvOf(0), 1);
+eq('Lv：2499.99kg→1', L.lvOf(2499.99), 1);
+eq('Lv：2500kg→2', L.lvOf(2500), 2);
+eq('Lv：202500kg→10', L.lvOf(202500), 10);
+eq('Lv：202499kg→9', L.lvOf(202499), 9);
+eq('称号：Lv4は駆け出し・Lv30は伝説', [L.titleOf(4), L.titleOf(30)], ['駆け出し', '伝説']);
+eq('999.6kgは1トンと書く', L.txt(999.6), '1トン');
+eq('999.4kgは999kg・12345kgは12.3トン', [L.txt(999.4), L.txt(12345)], ['999kg', '12.3トン']);
+eq('あと0.3kgは「あと1kg」', L.left(0.3), '1kg');
+eq('総重量：ウォームアップ・数字でない値は入れない', L.volOf({ items: [{ ex: 'a', sets: [W(22.7, 7), W('x', 5), W(50, 5, { wu: true }), { w: 40, r: 5, done: 0 }] }] }, () => 'w'), 158.9);
+eq('総重量：重さの種目だけ', L.volOf({ items: [{ ex: 'a', sets: [W(60, 10)] }, { ex: 'b', sets: [W(0, 10)] }] }, id => id === 'a' ? 'w' : 'b'), 600);
+eq('節目：999.99→1000で1トン', L.msCross(999.99, 1000), 1);
+eq('節目：2つ超えたら大きい方', L.msCross(0, 10000), 10);
+eq('節目：超えなければなし', L.msCross(1000, 1500), undefined);
 
 const ng = res.filter(r => !r.ok);
 document.getElementById('sum').innerHTML = ng.length ? `<span class="ng">${ng.length}件 失敗</span> / ${res.length}件` : `<span class="ok">全${res.length}件 合格</span>`;

@@ -363,3 +363,27 @@ li.it>button.nm{flex:1;display:flex;flex-direction:column;text-align:left;min-he
 .pgb b{font:700 22px/1 var(--num);color:var(--pr)}
 .pgb b small{font:500 13px var(--jp);color:var(--mute);margin-left:3px}
 .pgb li>span:last-child{font-size:12px;color:var(--mute)}
+/* レベル・称号 */
+.lvb{display:block;width:100%;text-align:left}
+.lvh{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
+.lvn{font:700 15px/1 var(--num);color:var(--mute)}
+.lvn em{display:inline-block;font-style:normal;font-size:28px;color:var(--ink);margin-left:2px}
+.lvt b{display:block;font-size:17px}
+.lvt small{display:block;font-size:13px;color:var(--mute)}
+.lvt small small{display:inline;font-size:12px;margin-left:1px}
+.lvh>svg{width:16px;height:16px;color:var(--mute);transform:rotate(90deg);transition:transform .2s}
+.lvb[aria-expanded="true"] .lvh>svg{transform:rotate(-90deg)}
+.lvbar{height:6px;border-radius:999px;background:var(--card2);margin-top:8px;overflow:hidden}
+.lvbar i{display:block;height:100%;border-radius:999px;background:var(--pri);transition:width .9s ease-out}
+.lvf{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;color:var(--mute)}
+.lvx{list-style:none;margin:12px 0 0;padding:0}
+.lvx li{display:grid;grid-template-columns:72px 1fr auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.lvx li b{font-weight:400}
+.lvx li.got{color:var(--ink)}
+.lvx li.on{color:var(--pri);font-weight:700}
+.lvx li.on b{font-weight:700}
+.lvs.up{border-color:var(--pri)}
+.lvs.up .lvt b{color:var(--pri)}
+.lvs.anim .lvn em{animation:lvpop .6s ease-out}
+.lvm{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--pri)}
+@keyframes lvpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.2);opacity:1}100%{transform:none}}

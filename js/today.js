@@ -36,7 +36,7 @@ window.K = window.K || {};
     } else {
       /* 前回から日が空いた順（まだやっていないメニューが先頭） */
       const list = ms.map(m => ({ m, d: K.lastDate(m.id) })).sort((a, b) => (a.d || '') < (b.d || '') ? -1 : (a.d || '') > (b.d || '') ? 1 : 0);
-      h += '<p class="lead">押すとすぐ記録が始まります</p>' + list.map(({ m, d }, i) => {
+      h += K.lv.card() + '<p class="lead">押すとすぐ記録が始まります</p>' + list.map(({ m, d }, i) => {
         const names = m.ex.map(id => S.ex.get(id)).filter(e => e && !e.deleted).map(e => e.name);
         const ago = d ? C.dayDiff(d, today) : null;
         const when = ago == null ? 'まだやっていません' : ago === 0 ? '今日やりました' : `前回 ${ago}日前`;
@@ -101,10 +101,12 @@ window.K = window.K || {};
     const st = (v, u, l) => `<div><b>${v}<small>${u}</small></b><span>${l}</span></div>`;
     $('#s-today').innerHTML = `<header class="top g"><div class="date"><span>${K.dateJP(s.date)}・${esc(s.name)}</span></div><h1>おつかれさまでした</h1></header><div class="scr g">
       <div class="stats">${st(min, '分', 'かかった時間')}${st(exN, '種目', 'やった種目')}${st(sets, 'セット', '本番セット')}${vol ? st(f(Math.round(vol)), 'kg', '総重量') : ''}</div>
+      ${K.lv.sumCard(s, vol)}
       ${prs ? `<div class="card prsum"><b>自己ベスト ${prs}回</b><span>記録を更新しました</span></div>` : ''}
       <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`}${wk.streak ? `・${wk.streak}週連続` : ''}</span></div>
       <div class="card"><ul class="hl">${rows}</ul></div>
       <button class="go" data-sumx>閉じる</button></div>`;
+    K.lv.grow(s, vol);
   }
 
   /* ---------- 記録 ---------- */
@@ -427,6 +429,7 @@ window.K = window.K || {};
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.tpl != null) { makeTemplates(); return; }
       if (b.dataset.cal != null) { K.go('cal'); return; }
+      if (b.dataset.lv != null) { K.lv.toggle(); return; }
       if (b.dataset.bw != null) { K.bw.open(); return; }
       if (b.dataset.sumx != null) { sumId = null; render(); return; }
       if (b.dataset.mine != null) { K.go('set'); K.settings.newMenu(); return; }
