@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.10';
+  K.VER = '1.0.11';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -177,7 +177,7 @@ window.K = window.K || {};
       const had = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register('sw.js').then(r => { K.reg = r; }).catch(() => { });
       /* 新しい版が入ったら、トレーニング中でなければ読み直す */
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (!S.cur) location.reload(); else K.updPending = true; });
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (!S.cur) { if (K.hist && K.hist.flush) K.hist.flush(); location.reload(); } else K.updPending = true; });
     }
   }
   document.addEventListener('DOMContentLoaded', boot);

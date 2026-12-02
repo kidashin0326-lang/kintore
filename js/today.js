@@ -521,8 +521,8 @@ window.K = window.K || {};
   function render() {
     ed = null;
     if (ses()) { sumId = null; renderSession(); return; }
-    /* まとめは記録した日のうちだけ出す（翌日開いたらメニュー選びに戻る） */
-    const sm = sumId && S.sessions.find(x => x.id === sumId && x.date === C.ymd());
+    /* まとめは終えた日のうちだけ出す（翌日開いたらメニュー選びに戻る。0時をまたいだ回も出す） */
+    const sm = sumId && S.sessions.find(x => x.id === sumId && C.ymd(new Date(x.endedAt || 0)) === C.ymd());
     if (sm) renderSum(sm); else { sumId = null; renderStart(); }
   }
 

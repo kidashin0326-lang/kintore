@@ -51,7 +51,9 @@ window.K = window.K || {};
   /* 全部を1回の処理で入れ替える。途中で失敗したら何も変わらない */
   async function replaceAll(data) {
     const t = db.transaction(STORES, 'readwrite');
-    STORES.forEach(s => { const os = t.objectStore(s); os.clear(); (data[s] || []).forEach(v => os.put(v)); });
+    /* put がその場でエラーを投げても、先に予約した全消しが残らないよう取り消す */
+    try { STORES.forEach(s => { const os = t.objectStore(s); os.clear(); (data[s] || []).forEach(v => os.put(v)); }); }
+    catch (e) { try { t.abort(); } catch (_) { } throw e; }
     return done(t);
   }
   async function dump() { const o = {}; for (const s of STORES) o[s] = await all(s); return o; }

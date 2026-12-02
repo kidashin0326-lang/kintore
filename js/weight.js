@@ -43,6 +43,7 @@ window.K = window.K || {};
   /* 日付を変えたら、その日の記録があればその数字に */
   const dateOf = v => { const today = C.ymd(); return /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= today ? v : today; };
   function dateChanged(t) {
+    if (!t.value) { t.value = sh || C.ymd(); return; }
     const d = dateOf(t.value), fut = /^\d{4}-\d{2}-\d{2}$/.test(t.value) && t.value !== d;
     t.value = d; const was = sh; sh = d; if (was === d && !fut) return;
     const cur = get(d); if (cur) $('#bw-kg').value = k1(cur.kg);
@@ -57,7 +58,7 @@ window.K = window.K || {};
   function ok() {
     const kg = kgOf($('#bw-kg').value);
     if (kg == null) { $('#bw-msg').textContent = `${MIN}〜${MAX}kgの数字を入れてください`; $('#bw-kg').focus(); return; }
-    const di = $('#bw-d'), d = di ? dateOf(di.value) : sh, old = get(d), was = old && old.kg;
+    const di = $('#bw-d'), d = di && di.value ? dateOf(di.value) : sh || C.ymd(), old = get(d), was = old && old.kg;
     put(d, kg); close(); after();
     const prev = list().filter(x => x.d < d).pop();
     K.toast(`${d === C.ymd() ? '今日' : K.dateJP(d)}の体重 ${k1(kg)}kg を記録しました${prev ? `（前回から${sgn(kg - prev.kg)}kg）` : ''}`, () => {
@@ -71,7 +72,7 @@ window.K = window.K || {};
     const b = ev.target.closest('button'); if (!b || !w.contains(b)) return;
     if (b.dataset.bwd) { bump(+b.dataset.bwd); return; }
     if (b.dataset.bwok != null) { ok(); return; }
-    if (b.dataset.bwx != null) { const di = $('#bw-d'), d = di ? dateOf(di.value) : sh; if (get(d)) { close(); remove(d); } else close(); }
+    if (b.dataset.bwx != null) { const di = $('#bw-d'), d = di && di.value ? dateOf(di.value) : sh || C.ymd(); if (get(d)) { close(); remove(d); } else close(); }
   });
   document.addEventListener('change', ev => { if (ev.target.id === 'bw-d') dateChanged(ev.target); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'bw-kg') { ev.preventDefault(); ok(); } });

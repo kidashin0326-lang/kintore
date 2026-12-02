@@ -36,8 +36,11 @@ window.K = window.K || {};
     if (!o || o.app !== 'kintore' || !o.data) return { ok: false, msg: 'このアプリのバックアップではありません' };
     if (typeof o.schema !== 'number' || o.schema > K.db.SCHEMA) return { ok: false, msg: '新しい版のアプリで作られたファイルです。アプリを更新してから読み込んでください' };
     for (const s of K.db.STORES) if (!Array.isArray(o.data[s])) return { ok: false, msg: 'ファイルの中身が足りません' };
-    const bad = o.data.sessions.some(s => !s || !s.id || !/^\d{4}-\d{2}-\d{2}$/.test(s.date || '') || !Array.isArray(s.items) || s.items.some(it => !it || !it.ex || !Array.isArray(it.sets) || it.sets.some(x => !x || typeof x !== 'object')))
-      || o.data.exercises.some(e => !e || !e.id || typeof e.name !== 'string' || !e.name || !K.TY[e.type]) || o.data.menus.some(m => !m || !m.id || !Array.isArray(m.ex));
+    const key = v => (typeof v === 'string' && v !== '') || (typeof v === 'number' && isFinite(v));
+    const num = x => ['w', 'r', 's', 'km'].every(k => x[k] == null || (typeof x[k] === 'number' && isFinite(x[k])));
+    const bad = o.data.sessions.some(s => !s || !key(s.id) || !/^\d{4}-\d{2}-\d{2}$/.test(s.date || '') || !Array.isArray(s.items) || s.items.some(it => !it || !it.ex || !Array.isArray(it.sets) || it.sets.some(x => !x || typeof x !== 'object' || !num(x))))
+      || o.data.exercises.some(e => !e || !key(e.id) || typeof e.name !== 'string' || !e.name || !K.TY[e.type]) || o.data.menus.some(m => !m || !key(m.id) || !Array.isArray(m.ex))
+      || o.data.meta.some(r => !r || typeof r.k !== 'string' || !r.k);
     const bwr = o.data.meta.find(r => r && r.k === 'bw'), bw = bwr ? bwr.v : [];
     if (!Array.isArray(bw) || bw.some(x => !x || !/^\d{4}-\d{2}-\d{2}$/.test(x.d || '') || typeof x.kg !== 'number' || !isFinite(x.kg))) return { ok: false, msg: 'ファイルの体重の記録に読めない部分があります' };
     if (bad) return { ok: false, msg: 'ファイルの中身に読めない部分があります' };

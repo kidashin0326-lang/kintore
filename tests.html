@@ -10,9 +10,8 @@
 <h1>コーチ計算のテスト</h1>
 <p id="sum"></p>
 <ol id="out"></ol>
-<script src="js/catalog.js"></script>
-<script src="js/coach.js"></script>
-<script src="js/level.js"></script>
+<script>/* 毎回新しく読む（?t= が無いとオフライン用の保存分の古いコードでテストしてしまう） */
+['catalog', 'coach', 'level'].forEach(n => document.write(`<script src="js/${n}.js?t=${Date.now()}"><\/script>`));</script>
 <script>
 const C = K.coach, res = [];
 const eq = (name, got, want) => res.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got, want });
