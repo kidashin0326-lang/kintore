@@ -51,8 +51,12 @@ window.K = window.K || {};
       const t = db.transaction(store, 'readwrite'); fn(t.objectStore(store)); return done(t);
     }
   }
-  const put = (store, v) => write(store, os => os.put(v));
-  const del = (store, id) => write(store, os => os.delete(id));
+  /* 書き込み中のもの（読み直す前に終わるのを待つ） */
+  const pend = new Set();
+  const track = p => { pend.add(p); const off = () => pend.delete(p); p.then(off, off); return p; };
+  const idle = () => Promise.all([...pend].map(p => p.catch(() => { })));
+  const put = (store, v) => track(write(store, os => os.put(v)));
+  const del = (store, id) => track(write(store, os => os.delete(id)));
   /* 全部を1回の処理で入れ替える。途中で失敗したら何も変わらない（接続が切れていたら開き直してから始める） */
   async function replaceAll(data) {
     const t = await begin(STORES, 'readwrite');
@@ -63,5 +67,5 @@ window.K = window.K || {};
   }
   async function dump() { const o = {}; for (const s of STORES) o[s] = await all(s); return o; }
 
-  K.db = { open, all, put, del, replaceAll, dump, STORES, SCHEMA: VER };
+  K.db = { open, all, put, del, idle, replaceAll, dump, STORES, SCHEMA: VER };
 })();

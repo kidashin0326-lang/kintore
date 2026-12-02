@@ -26,6 +26,8 @@ window.K = window.K || {};
   const work = sets => sets.filter(s => s.done && !s.wu);
   const metric = (k, s) => k === 'w' ? s.w : k === 'b' ? s.r : k === 't' ? s.s : s.km;
   const U = { w: 'kg', b: '回', t: '秒', d: 'km' };
+  /* 入れられる数の上限（打ち間違いでレベル・グラフ・提案が狂わないように） */
+  const LIM = { w: 1000, r: 999, s: 86400, km: 1000 };
   const e1 = s => s.r <= 1 ? s.w : s.w * (1 + s.r / 30); /* 1回だけのセットは重さそのもの */
   const maxW = sets => Math.max(...sets.map(s => s.w));
 
@@ -131,7 +133,7 @@ window.K = window.K || {};
       if (set.w > bw && bw > 0) return { label: '最高重量', v: set.w, old: bw, u: 'kg' };
       if (set.r <= 10 && set.r >= 1 && set.w > 0) {
         const be = mx(s => s.r <= 10 && s.r >= 1 && s.w > 0 ? e1(s) : null), v = e1(set);
-        if (be > 0 && r2(v) > r2(be)) return { label: '推定最大重量', v: Math.round(v * 10) / 10, old: Math.round(be * 10) / 10, u: 'kg' };
+        if (be > 0 && Math.round(v * 10) > Math.round(be * 10)) return { label: '推定最大重量', v: Math.round(v * 10) / 10, old: Math.round(be * 10) / 10, u: 'kg' };
       }
       return null;
     }
@@ -184,5 +186,5 @@ window.K = window.K || {};
     return w;
   };
 
-  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, kindOf, stepOf, work, metric, U, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank, pick, recOf, whenText };
+  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, kindOf, stepOf, work, metric, U, LIM, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank, pick, recOf, whenText };
 })();

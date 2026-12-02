@@ -62,7 +62,7 @@ h1{margin:4px 0 8px;font-size:24px;line-height:1.15;font-weight:700}
 .wu{font-size:12px;color:var(--mute);margin-left:4px}
 .set.now{background:color-mix(in srgb,var(--pri) 12%,transparent)}
 .set.now .lab{background:var(--pri);color:var(--pri-ink)}
-.set.done .lab{background:transparent;color:var(--pri);box-shadow:inset 0 0 0 1.5px var(--pri)}
+.set.done .lab{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge)}
 .set.done .val{color:var(--mute)}
 .right{display:flex;align-items:center;gap:4px}
 .win{font-size:12px;font-weight:700;color:var(--pri);white-space:nowrap}
@@ -129,8 +129,8 @@ h1{margin:4px 0 8px;font-size:24px;line-height:1.15;font-weight:700}
 .tab[aria-current=page]{color:var(--pri);font-weight:700;box-shadow:inset 0 2px 0 var(--pri)}
 
 /* 元に戻す */
-.toast{position:absolute;left:16px;right:16px;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:16;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 4px 16px;min-height:52px;border-radius:var(--rs);background:var(--ink);color:var(--bg);font-size:15px;box-shadow:0 8px 24px #000a}
-.toast button{min-height:44px;padding:0 12px;font-weight:700;color:var(--bg);text-decoration:underline;white-space:nowrap}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:16;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 4px 16px;min-height:52px;border-radius:var(--rs);background:var(--card2);border:1px solid var(--edge);color:var(--ink);font-size:15px;box-shadow:0 8px 24px #000a}
+.toast button{min-height:44px;padding:0 12px;font-weight:700;color:var(--pri);white-space:nowrap}
 
 /* 自己ベスト演出 */
 .pr{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--bg) 90%,transparent);text-align:center;padding:24px}
@@ -167,7 +167,7 @@ button.row,label.row{width:100%;text-align:left;cursor:pointer}
 .warn .wt{display:flex;align-items:center;gap:8px;font-weight:700}
 .warn .wt svg{width:20px;height:20px}
 .sub2{font-size:13px;color:var(--mute);margin:16px 4px}
-.sel{height:40px;padding:0 12px;border-radius:var(--rs);border:1px solid var(--edge);background:var(--card2);color:var(--ink);font:500 15px var(--jp)}
+.sel{height:44px;padding:0 12px;border-radius:var(--rs);border:1px solid var(--edge);background:var(--card2);color:var(--ink);font:500 15px var(--jp)}
 .danger{width:100%;min-height:52px;margin-top:16px;border-radius:var(--rs);border:1px solid var(--edge);color:var(--mute);font-weight:700}
 .ib{flex:none;min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--mute);font-size:15px}
 .ib:disabled{opacity:.3;cursor:default}
@@ -179,7 +179,7 @@ button.row,label.row{width:100%;text-align:left;cursor:pointer}
 .erow{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;min-height:52px;border-top:1px solid var(--line)}
 .erow:first-of-type{border-top:0}
 .ein{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
-.hin{width:72px;height:40px;padding:0 8px;border-radius:var(--rs);border:1px solid var(--edge);background:var(--card2);color:var(--ink);font:600 17px var(--num);text-align:center;outline:none;-webkit-appearance:none;appearance:none}
+.hin{width:72px;height:44px;padding:0 8px;border-radius:var(--rs);border:1px solid var(--edge);background:var(--card2);color:var(--ink);font:600 17px var(--num);text-align:center;outline:none;-webkit-appearance:none;appearance:none}
 .hin:focus{border-color:var(--pri)}
 .cnt{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:8px 0 16px;font-size:15px}
 .cnt dt{color:var(--mute)}
@@ -412,3 +412,11 @@ button:active:not(:disabled){opacity:.7}
 .tab.rst{color:var(--pri);font-weight:700}
 .tab.rst .tl{font:700 14px/1.2 var(--num)}
 .tab.rov{background:var(--pri);color:var(--pri-ink);font-weight:700}
+
+/* 版1.0.17：✓の弾み・セットを直すシート・まとめから再開・体重を消すボタン */
+.lab.pop{animation:tick .3s ease-out}
+@keyframes tick{50%{transform:scale(1.3)}}
+.rb.one{grid-template-columns:1fr}
+.edsh .rb+.go{margin-top:8px}
+.resum{margin-top:8px;color:var(--mute)}
+.bwdel{margin-top:8px;color:var(--mute);font-weight:400}

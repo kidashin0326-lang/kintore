@@ -94,6 +94,7 @@ const ph = H(sess('2026-11-28', [W(60, 8), W(60, 8)]));
 eq('初回は出さない', C.prCheck(ex('bb'), [], [], W(100, 1)), null);
 eq('最高重量', C.prCheck(ex('bb'), ph, [], W(62.5, 3)).label, '最高重量');
 eq('同じ重さ・回数増→推定最大', C.prCheck(ex('bb'), ph, [], W(60, 10)).label, '推定最大重量');
+eq('推定の差が0.05kg未満は自己ベストにしない（+0kgを出さない）', C.prCheck(ex('bb'), ph, [], W(58.48, 9)), null);
 eq('11回以上は推定に使わない', C.prCheck(ex('bb'), ph, [], W(60, 12)), null);
 eq('今日の前のセットも比べる', C.prCheck(ex('bb'), ph, [W(62.5, 3)], W(62.5, 2)), null);
 eq('ウォームアップは出さない', C.prCheck(ex('bb'), ph, [], W(80, 1, { wu: 1 })), null);

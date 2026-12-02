@@ -73,8 +73,8 @@ window.K = window.K || {};
   function impView() {
     const c = imp, now = mine(), live = !!S.cur;
     let h = `<header class="top g"><div class="date"><button class="bk" data-back>‹ 設定</button><span></span></div><h1>読み込む</h1></header><div class="scr g"><div class="card"><div class="hh"><b>ファイルの中身</b></div><dl class="cnt"><dt>書き出した日</dt><dd>${c.at ? dayJP(c.at) : '不明'}</dd><dt>記録</dt><dd>${c.counts.days}日分</dd><dt>種目</dt><dd>${c.counts.ex}種</dd><dt>メニュー</dt><dd>${c.counts.menus}個</dd><dt>体重</dt><dd>${c.counts.bw}日分</dd></dl>`;
-    if (c.older) h += `<p class="note" style="color:var(--pr)">${I.warn.replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px"')} 今の記録より古いファイルです。新しい記録は消えます。</p>`;
-    h += `<p class="note">今の記録はすべてこのファイルの中身に置き換わります。${now ? '置き換える前に、今の記録を自動で書き出します（保存先を選んでください）。' : ''}</p>${live ? '<p class="note" style="color:var(--pr)">記録中の回があります。先に「おわる」を押してください。</p>' : ''}<button class="go" data-repl${live ? ' disabled' : ''}>置き換える</button></div><button class="danger" data-back>やめる</button></div>`;
+    if (c.older) h += `<p class="note" style="color:var(--ink);font-weight:700">${I.warn.replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px"')} 今の記録より古いファイルです。新しい記録は消えます。</p>`;
+    h += `<p class="note">今の記録はすべてこのファイルの中身に置き換わります。${now ? '置き換える前に、今の記録を自動で書き出します（保存先を選んでください）。' : ''}</p>${live ? '<p class="note" style="color:var(--ink);font-weight:700">記録中の回があります。先に「おわる」を押してください。</p>' : ''}<button class="go" data-repl${live ? ' disabled' : ''}>置き換える</button></div><button class="danger" data-back>やめる</button></div>`;
     $('#s-set').innerHTML = h;
   }
   /* 置き換えで消えて困るもの（記録・体重・メニュー・自分で作った種目）があるか */
@@ -138,5 +138,5 @@ window.K = window.K || {};
 
   /* 設定の最初の画面へ（カレンダーの「目標を変える」から） */
   const home = () => { view = 'top'; };
-  K.settings = { render, newMenu, home };
+  K.settings = { render, newMenu, home, menu: id => { view = 'menu'; mid = id; render(); } };
 })();

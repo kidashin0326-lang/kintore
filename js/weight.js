@@ -35,7 +35,7 @@ window.K = window.K || {};
       <div class="ph"><b>体重</b><label class="bwd"><span class="vh">日付</span><input type="date" id="bw-d" value="${sh}" max="${today}"></label></div>
       <div class="stp"><span class="stl">体重</span><button class="pm" data-bwd="-1" aria-label="0.1kg減らす">−</button><label class="num"><input id="bw-kg" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${v}" placeholder="—" aria-label="体重"><small>kg</small></label><button class="pm" data-bwd="1" aria-label="0.1kg増やす">+</button></div>
       <p class="note" id="bw-msg">${cur ? 'この日の記録を直します' : prev ? '前回の数字が入っています。＋−は0.1kgずつ' : '数字を押して入力してください'}</p>
-      <div class="rb"><button class="sec" data-bwx>${cur ? 'この日の記録を消す' : 'やめる'}</button><button class="go" data-bwok>${K.I.check}記録する</button></div></div>`;
+      <div class="rb"><button class="sec" data-bwx>やめる</button><button class="go" data-bwok>${K.I.check}記録する</button></div><button class="bwm bwdel" data-bwdel${cur ? '' : ' hidden'}>この日の記録を消す</button></div>`;
     w.addEventListener('click', ev => { if (ev.target === w) close(); });
     document.body.appendChild(w);
   }
@@ -48,7 +48,7 @@ window.K = window.K || {};
     t.value = d; const was = sh; sh = d; if (was === d && !fut) return;
     const cur = get(d); if (cur) $('#bw-kg').value = k1(cur.kg);
     $('#bw-msg').textContent = fut ? '先の日付は選べないので今日にしました' : cur ? 'この日の記録を直します' : `${K.dateJP(d)}の分を記録します`;
-    $('#bww [data-bwx]').textContent = cur ? 'この日の記録を消す' : 'やめる';
+    $('#bww [data-bwdel]').hidden = !cur;
   }
   function bump(dir) {
     const i = $('#bw-kg'), n = kgOf(i.value), base = n == null ? (list().length ? list()[list().length - 1].kg : null) : n;
@@ -72,7 +72,8 @@ window.K = window.K || {};
     const b = ev.target.closest('button'); if (!b || !w.contains(b)) return;
     if (b.dataset.bwd) { bump(+b.dataset.bwd); return; }
     if (b.dataset.bwok != null) { ok(); return; }
-    if (b.dataset.bwx != null) { const di = $('#bw-d'), d = di && di.value ? dateOf(di.value) : sh || C.ymd(); if (get(d)) { close(); remove(d); } else close(); }
+    if (b.dataset.bwx != null) { close(); return; }
+    if (b.dataset.bwdel != null) { const di = $('#bw-d'), d = di && di.value ? dateOf(di.value) : sh || C.ymd(); close(); if (get(d)) remove(d); }
   });
   document.addEventListener('change', ev => { if (ev.target.id === 'bw-d') dateChanged(ev.target); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'bw-kg') { ev.preventDefault(); ok(); } });

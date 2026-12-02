@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.16';
+  K.VER = '1.0.17';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,6 +93,9 @@ window.K = window.K || {};
     } catch (_) { }
   };
 
+  /* 読み直す。保存中のものが終わるまで待つ（最長1.5秒） */
+  K.reload = () => { const go = () => location.reload(); Promise.race([K.db.idle(), new Promise(ok => setTimeout(ok, 1500))]).then(go, go); };
+
   /* 自己ベストの演出（1.5秒・タップで閉じる） */
   K.showPR = (ex, pr, cb) => {
     const o = $('#pr'), f = K.f;
@@ -164,7 +167,7 @@ window.K = window.K || {};
       /* 裏に回る時は、待たせている保存をすぐ書く */
       if (document.visibilityState !== 'visible') { if (K.today && K.today.flush) K.today.flush(); if (K.hist && K.hist.flush) K.hist.flush(); return; }
       /* 記録中に届いた新しい版は、記録していない時に戻ってきたら入れる */
-      if (K.updPending && !S.cur) { location.reload(); return; }
+      if (K.updPending && !S.cur) { K.reload(); return; }
       const had = S.cur; closeStale();
       if (S.cur) K.wake(true);
       if (K.reg) K.reg.update().catch(() => { });
@@ -177,7 +180,7 @@ window.K = window.K || {};
       if (K.today && K.today.flush) K.today.flush();
       closeStale(); if (S.cur) return;
       K.wake(false);
-      if (K.updPending) { location.reload(); return; }
+      if (K.updPending) { K.reload(); return; }
       K.render();
     }, 60e3);
 
@@ -188,7 +191,7 @@ window.K = window.K || {};
       const had = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register('sw.js').then(r => { K.reg = r; }).catch(() => { });
       /* 新しい版が入ったら、トレーニング中でなければ読み直す */
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (!S.cur) { if (K.hist && K.hist.flush) K.hist.flush(); location.reload(); } else K.updPending = true; });
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (!S.cur) { if (K.hist && K.hist.flush) K.hist.flush(); K.reload(); } else K.updPending = true; });
     }
   }
   document.addEventListener('DOMContentLoaded', boot);
