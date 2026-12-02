@@ -150,5 +150,22 @@ window.K = window.K || {};
   const STALE = 6 * 3600e3;
   const isStale = (s, now) => s.status === 'open' && now - (s.lastAt || s.startedAt || 0) >= STALE;
 
-  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, kindOf, stepOf, work, metric, U, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank };
+  /* 今日のおすすめ：メニューの部位を最後にやった日（どのメニューでも、その部位の種目を1セット以上）か、そのメニュー自体を最後にやった日の新しい方から、空いた日数が長い順。
+     まだ一度もやっていない部位が先頭。同じなら、そのメニューを前にやった日が古い方 → 元の並び */
+  const pick = (menus, sessions, partOf, today) => {
+    const pl = {}, ml = {}, up = (o, k, d) => { if (k && !(o[k] >= d)) o[k] = d; };
+    sessions.forEach(s => {
+      if (s.date > today) return;
+      let any = false;
+      s.items.forEach(it => { if (it.sets.some(x => x.done)) { any = true; up(pl, partOf(it.ex), s.date); } });
+      if (any) up(ml, s.menuId, s.date);
+    });
+    const big = x => x == null ? 1e9 : x;
+    return menus.map((m, i) => {
+      const pd = pl[m.part] || null, md = ml[m.id] || null, d = pd && md ? (pd > md ? pd : md) : pd || md;
+      return { m, i, md, pgap: pd ? dayDiff(pd, today) : null, gap: d ? dayDiff(d, today) : null };
+    }).sort((a, b) => big(b.gap) - big(a.gap) || (a.md || '').localeCompare(b.md || '') || a.i - b.i);
+  };
+
+  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, kindOf, stepOf, work, metric, U, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank, pick };
 })();

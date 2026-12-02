@@ -34,13 +34,19 @@ window.K = window.K || {};
         <div class="card"><div class="hh"><b>ひな形から作る</b></div><p class="note">${K.TEMPLATES.map(t => esc(t.name)).join('・')}の3つ。種目はあとで自由に変えられます</p><button class="go" data-tpl>${I.check}3つまとめて作る</button></div>
         <button class="addex" data-mine>${I.plus}自分で作る</button>`;
     } else {
-      /* 前回から日が空いた順（まだやっていないメニューが先頭） */
-      const list = ms.map(m => ({ m, d: K.lastDate(m.id) })).sort((a, b) => (a.d || '') < (b.d || '') ? -1 : (a.d || '') > (b.d || '') ? 1 : 0);
-      h += K.lv.card() + '<p class="lead">押すとすぐ記録が始まります</p>' + list.map(({ m, d }, i) => {
+      /* 部位を前にやった日から空いた順。今日もう記録した時と、どれも昨日までにやった時は「おすすめ」を付けない */
+      /* 種目が1つも無いメニューは後ろに回し、おすすめにしない */
+      const ok = m => m.ex.some(id => { const e = S.ex.get(id); return e && !e.deleted; });
+      const all = C.pick(ms, S.sessions, id => { const e = S.ex.get(id); return e ? e.part : ''; }, today);
+      const list = all.filter(x => ok(x.m)).concat(all.filter(x => !ok(x.m)));
+      const tired = ok(list[0].m) && list[0].gap != null && list[0].gap <= 1, rec = !doneToday.length && ok(list[0].m) && !tired;
+      h += K.lv.card() + `<p class="lead">${tired && !doneToday.length ? 'どのメニューも昨日か今日やったばかりです。休むのもトレーニングのうちです' : '押すとすぐ記録が始まります'}</p>` + list.map(({ m, md, pgap }, i) => {
         const names = m.ex.map(id => S.ex.get(id)).filter(e => e && !e.deleted).map(e => e.name);
-        const ago = d ? C.dayDiff(d, today) : null;
-        const when = ago == null ? 'まだやっていません' : ago === 0 ? '今日やりました' : `前回 ${ago}日前`;
-        return `<button class="card mcard${i === 0 ? ' next' : ''}" data-start="${m.id}"><div class="hh"><b>${esc(m.name)}<span class="pill">${K.P[m.part] || ''}</span></b><span class="stb">始める${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${i === 0 ? 'おすすめ・' : ''}${when}</p></button>`;
+        const pn = K.P[m.part] || '', ago = md ? C.dayDiff(md, today) : null, top = rec && i === 0;
+        let when = ago == null ? 'まだやっていません' : ago === 0 ? '今日やりました' : ago === 1 ? '昨日やりました' : `前回 ${ago}日前`;
+        if (pn && pgap != null && pgap <= 1 && (ago == null || pgap < ago)) when = `${pn}は${pgap ? '昨日' : '今日'}やりました`;
+        if (top && pn && (pgap != null || ago == null)) when = pgap == null ? `${pn}はまだ記録がありません` : `${pn}は${pgap}日前が最後`;
+        return `<button class="card mcard${top ? ' next' : ''}" data-start="${m.id}"><div class="hh"><b>${esc(m.name)}<span class="pill">${pn}</span></b><span class="stb">始める${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${top ? 'おすすめ・' : ''}${when}</p></button>`;
       }).join('');
       h += K.bw.quick();
       if (doneToday.length) h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p>`;

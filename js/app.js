@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.7';
+  K.VER = '1.0.8';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -129,6 +129,16 @@ eq('節目：999.99→1000で1トン', L.msCross(999.99, 1000), 1);
 eq('節目：2つ超えたら大きい方', L.msCross(0, 10000), 10);
 eq('節目：超えなければなし', L.msCross(1000, 1500), undefined);
 
+/* 今日のおすすめ */
+const M = (id, part) => ({ id, part }), pt = id => ({ bench: 'chest', row: 'back', sq: 'leg', pl: 'core' })[id] || '';
+const ps = (date, menuId, exs, done = 1) => ({ id: 'p' + (++n), date, menuId, items: exs.map(e => ({ ex: e, sets: [{ w: 60, r: 8, done }] })) });
+const order = (ms, ss) => C.pick(ms, ss, pt, T).map(x => x.m.id);
+eq('おすすめ：記録なしは元の並び', order([M('c', 'chest'), M('b', 'back'), M('l', 'leg')], []), ['c', 'b', 'l']);
+eq('おすすめ：やっていない部位が先、あとは空いた順', order([M('c', 'chest'), M('b', 'back'), M('l', 'leg')], [ps('2026-11-30', 'c', ['bench']), ps('2026-11-25', 'b', ['row'])]), ['l', 'b', 'c']);
+eq('おすすめ：別のメニューでやった部位も数える', order([M('c', 'chest'), M('b', 'back')], [ps('2026-11-20', 'c', ['bench']), ps('2026-11-25', 'b', ['row']), ps('2026-11-30', 'x', ['bench'])]), ['b', 'c']);
+eq('おすすめ：おまけの種目（体幹）は胸の日の部位に数えない', C.pick([M('c', 'chest')], [ps('2026-11-30', 'z', ['pl']), ps('2026-11-21', 'c', ['bench', 'pl'])], pt, T)[0].pgap, 10);
+eq('おすすめ：終わっていないセットは数えない', C.pick([M('c', 'chest')], [ps('2026-11-30', 'c', ['bench'], 0)], pt, T)[0].gap, null);
+eq('おすすめ：同じ部位なら前にやったメニューが先', order([M('a', 'chest'), M('b', 'chest')], [ps('2026-11-28', 'a', ['bench']), ps('2026-11-20', 'b', ['bench'])]), ['b', 'a']);
 const ng = res.filter(r => !r.ok);
 document.getElementById('sum').innerHTML = ng.length ? `<span class="ng">${ng.length}件 失敗</span> / ${res.length}件` : `<span class="ok">全${res.length}件 合格</span>`;
 document.getElementById('out').innerHTML = res.map(r => `<li class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '○' : '×'} ${r.name}${r.ok ? '' : `<br>結果 ${JSON.stringify(r.got)}<br>期待 ${JSON.stringify(r.want)}`}</li>`).join('');
