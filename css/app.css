@@ -456,7 +456,31 @@ button:active:not(:disabled){opacity:.7}
 .aib svg{width:16px;height:16px}
 .ait{height:auto;padding:10px 12px;font-size:16px;line-height:1.5;resize:none}
 .aiout{margin-top:8px;font-size:16px;height:160px}
-#aiw .sheet{max-height:100%;overflow-y:auto} /* 小さい画面でキーボードが出ても上が切れない */
+#aiw .sheet{max-height:calc(100% - env(safe-area-inset-top,0px) - 24px);overflow-y:auto} /* 小さい画面でキーボードが出ても上が切れない。上は時計の下にもぐらないよう空ける */
 .aim:empty{display:none}
 .aim{margin:8px 0 0;color:var(--ink)}
 a.go{text-decoration:none}
+
+/* v1.0.21 読みもの（コラム・話題の種目） */
+.rdq{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:8px;text-align:left}
+.rdq .rdk{font-size:12px;font-weight:700;color:var(--pri)}
+.rdq b{font-size:15px}
+.rdq .mx{margin:0;font-size:13px;color:var(--mute)}
+#rdw .sheet{max-height:calc(100% - env(safe-area-inset-top,0px) - 24px);overflow-y:auto}
+#rdw .sheet>*,#aiw .sheet>*{flex-shrink:0} /* 長い時は縮めずにスクロール */
+.rdx>div{flex:1;min-width:0}
+.rds .rb{grid-template-columns:1fr}
+.rdp{margin:0 0 10px;font-size:15px;line-height:1.7}
+.rdx{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rdx b{display:inline-block;margin-right:8px;font-size:15px}
+.rdx .mx{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.rdx .sec{flex:none;width:auto;min-height:44px;padding:0 14px;font-size:13px}
+.rdin{flex:none;display:flex;align-items:center;gap:2px;font-size:13px;color:var(--mute)}
+.rdin svg{width:16px;height:16px}
+.rds .ph{align-items:center}
+.rds .ph b{white-space:normal;font-size:17px;line-height:1.4}
+.rdc{flex:none;min-height:44px;padding-left:12px;font-size:15px;color:var(--mute)}
+.rdun{min-height:44px;margin-left:10px;padding:0 4px;font-size:13px;color:var(--pri);text-decoration:underline}
+.rdsrc{margin:0;padding-left:18px;font-size:13px;line-height:1.6}
+.rdsrc a{color:var(--ink)}
+.rds .chips .chip{flex:1 1 100%;text-align:left;min-height:44px}

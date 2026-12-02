@@ -11,7 +11,7 @@
 <p id="sum"></p>
 <ol id="out"></ol>
 <script>/* 毎回新しく読む（?t= が無いとオフライン用の保存分の古いコードでテストしてしまう） */
-['catalog', 'coach', 'level'].forEach(n => document.write(`<script src="js/${n}.js?t=${Date.now()}"><\/script>`));</script>
+['catalog', 'coach', 'level', 'read'].forEach(n => document.write(`<script src="js/${n}.js?t=${Date.now()}"><\/script>`));</script>
 <script>
 const C = K.coach, res = [];
 const eq = (name, got, want) => res.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got, want });
@@ -181,6 +181,17 @@ eq('表示：別のメニューで部位を今日やった', C.whenText('胸', 5
 eq('表示：別のメニューで部位を昨日やった', C.whenText('胸', 5, 1, false), '胸は昨日やりました');
 eq('表示：部位が2日以上前なら前回の日数', C.whenText('胸', 5, 3, false), '前回 5日前');
 eq('表示：部位なしのメニュー', C.whenText('', 3, null, true), '前回 3日前');
+/* 読みもの */
+const rdEx = []; K.RD.forEach(a => (a.ex || []).forEach(x => rdEx.push(x)));
+eq('読みもの：記事のidは重ならない', new Set(K.RD.map(a => a.id)).size, K.RD.length);
+eq('読みもの：どの記事にも出典がある', K.RD.every(a => a.src.length > 0 && a.src.every(s => /^https:\/\//.test(s[1]))), true);
+eq('読みもの：足せる種目は部位・記録のしかたが正しい', rdEx.every(x => K.P[x[2]] && K.TY[x[3]]), true);
+eq('読みもの：足せる種目のidは tr_ で、定番と重ならない', rdEx.every(x => /^tr_/.test(x[0]) && !K.CAT.some(c => c[0] === x[0])), true);
+eq('読みもの：今日のコラムは日ごとに替わる', K.rd.todayOf('2026-12-03') !== K.rd.todayOf('2026-12-04'), true);
+eq('読みもの：今日のコラムは記事のどれか', [...Array(10)].every((_, i) => K.RD.includes(K.rd.todayOf(`2026-12-${String(i + 1).padStart(2, '0')}`))), true);
+eq('読みもの：足せる種目のidは記事どうしでも重ならない', new Set(rdEx.map(x => x[0])).size, rdEx.length);
+eq('読みもの：記事にタイトル・ひと言・本文、種目に名前・説明がある', K.RD.every(a => a.t && a.s && a.p.length) && rdEx.every(x => x[1] && x[5]), true);
+eq('読みもの：同じ曜日だけ開いても全部の記事が回ってくる', new Set(K.RD.map((_, k) => K.rd.todayOf(new Date(Date.UTC(2026, 11, 7 + 7 * k)).toISOString().slice(0, 10)))).size, K.RD.length);
 const ng = res.filter(r => !r.ok);
 document.getElementById('sum').innerHTML = ng.length ? `<span class="ng">${ng.length}件 失敗</span> / ${res.length}件` : `<span class="ok">全${res.length}件 合格</span>`;
 document.getElementById('out').innerHTML = res.map(r => `<li class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '○' : '×'} ${r.name}${r.ok ? '' : `<br>結果 ${JSON.stringify(r.got)}<br>期待 ${JSON.stringify(r.want)}`}</li>`).join('');
