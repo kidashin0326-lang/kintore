@@ -33,8 +33,13 @@ window.K = window.K || {};
     t.onerror = () => ng(t.error);
     t.onabort = () => ng(t.error || new Error('保存が中断されました'));
   });
+  /* 処理を始める。iPhoneで長く裏に回すと接続が切れていることがあるので、始められない時は開き直す（まだ何もしていないので安全） */
+  async function begin(stores, mode) {
+    try { return db.transaction(stores, mode); }
+    catch (e) { try { db.close(); } catch (_) { } await open(); return db.transaction(stores, mode); }
+  }
   async function all(store) {
-    const t = db.transaction(store), r = t.objectStore(store).getAll();
+    const t = await begin(store, 'readonly'), r = t.objectStore(store).getAll();
     await done(t); return r.result;
   }
   /* 書き込み。iPhoneで長く裏に回すと接続が切れることがあるので、失敗したら開き直して1回だけやり直す */
@@ -48,9 +53,9 @@ window.K = window.K || {};
   }
   const put = (store, v) => write(store, os => os.put(v));
   const del = (store, id) => write(store, os => os.delete(id));
-  /* 全部を1回の処理で入れ替える。途中で失敗したら何も変わらない */
+  /* 全部を1回の処理で入れ替える。途中で失敗したら何も変わらない（接続が切れていたら開き直してから始める） */
   async function replaceAll(data) {
-    const t = db.transaction(STORES, 'readwrite');
+    const t = await begin(STORES, 'readwrite');
     /* put がその場でエラーを投げても、先に予約した全消しが残らないよう取り消す */
     try { STORES.forEach(s => { const os = t.objectStore(s); os.clear(); (data[s] || []).forEach(v => os.put(v)); }); }
     catch (e) { try { t.abort(); } catch (_) { } throw e; }
