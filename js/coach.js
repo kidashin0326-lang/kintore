@@ -20,6 +20,33 @@ window.K = window.K || {};
     for (let w = w0 - 7; ok(w); w -= 7) streak++;
     return { cnt, streak, goal };
   }
+  /* 毎日の連続：筋トレした日が何日続いたか。休みは週（月曜始まり）に REST 日まで途切れない（休んだ日も数に入れる）。
+     今日まだなら昨日までで数え、今日は「まだ」とする。連続の一番古い端の休みは数えない。
+     返す：n＝連続日数・done＝今日やったか・left＝今週の休みの残り・days＝今週（月〜日）の状態 done/rest/today/miss/fut */
+  const REST = 1;
+  const ymdOf = n => { const d = new Date(n * 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
+  function dayStreak(dates, today) {
+    const t = dayNum(today), set = new Set(dates.filter(d => d <= today).map(dayNum)), done = set.has(t);
+    const ch = [], used = {};
+    for (let x = done ? t : t - 1; ; x--) {
+      if (set.has(x)) { ch.push(0); continue; }
+      const w = monOf(ymdOf(x));
+      if ((used[w] || 0) >= REST) break;
+      used[w] = (used[w] || 0) + 1; ch.push(x);
+    }
+    while (ch.length && ch[ch.length - 1]) ch.pop();
+    const rest = new Set(ch.filter(x => x)), w0 = monOf(today);
+    let usedNow = 0; rest.forEach(x => { if (x >= w0) usedNow++; });
+    const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = w0 + i; return x > t ? 'fut' : set.has(x) ? 'done' : rest.has(x) ? 'rest' : x === t ? 'today' : 'miss'; });
+    return { n: ch.length, done, left: Math.max(0, REST - usedNow), days };
+  }
+  /* 連続カードの文。[大きな一言, 下の小さな説明] */
+  const chainText = st => {
+    if (st.done) return [st.n > 1 ? '今日もやりました' : '今日やりました', `明日も続けると${st.n + 1}日連続`];
+    const sub = st.left ? `休みは週${REST}日まで途切れません。今週はあと${st.left}日休めます` : '今週の休みは使いました。今日やらないと途切れます';
+    if (st.n) return [`今日やると${st.n + 1}日に`, sub];
+    return ['今日から連続を始めよう', `休みは週${REST}日まで途切れません`];
+  };
   const kindOf = ex => K.TY[ex.type].k;
   const stepOf = ex => ex.step || K.TY[ex.type].step || 2.5;
   /* 本番セット＝終わっていて、ウォームアップでないもの */
@@ -186,5 +213,5 @@ window.K = window.K || {};
     return w;
   };
 
-  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, kindOf, stepOf, work, metric, U, LIM, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank, pick, recOf, whenText };
+  K.coach = { r2, f, ymd, dayNum, dayDiff, monOf, weekStats, dayStreak, chainText, REST, kindOf, stepOf, work, metric, U, LIM, e1, histOf, targetOf, hit, setsText, suggest, prCheck, win, isStale, blank, pick, recOf, whenText };
 })();

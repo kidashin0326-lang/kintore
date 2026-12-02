@@ -426,3 +426,27 @@ button:active:not(:disabled){opacity:.7}
 .edsh .rb+.go{margin-top:8px}
 .sec.quiet{margin-top:8px;color:var(--mute)}
 .bwdel{margin-top:8px;color:var(--mute);font-weight:400}
+
+/* 版1.0.19：毎日の連続カード・今日のおすすめを大きく */
+.chain{padding-bottom:12px}
+.chh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.chn{font:700 40px/1 var(--num);color:var(--pri);white-space:nowrap}
+.chn small{font:700 15px var(--jp);margin-left:4px;color:var(--ink)}
+.chm{font-size:15px;font-weight:700}
+.dots{display:flex;justify-content:space-between;list-style:none;margin:12px 0 8px;padding:0}
+.dots li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute)}
+.dots i{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:999px;border:2px solid var(--line);font:700 13px var(--jp);font-style:normal}
+.dots i svg{width:18px;height:18px}
+.dots .done i{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+.dots .rest i{background:var(--card2);border-color:var(--edge);color:var(--ink)}
+.dots .today i{border-color:var(--pri);border-style:dashed}
+.dots .today span,.dots .done span{color:var(--ink);font-weight:700}
+.dots .fut i{border-color:var(--card2)}
+.dots .miss i{color:var(--mute);border-style:dotted}
+.chs{margin:0;font-size:13px;color:var(--mute)}
+.mcard.hero{padding:16px;border-color:var(--pri)}
+.mcard.hero .hh{justify-content:flex-start;margin-bottom:8px}
+.mcard.hero .ml{margin:0;color:var(--pri);font-weight:700}
+.mcard.hero .mx{font-size:15px;color:var(--ink);margin-bottom:12px}
+.mcard.hero .go{display:flex;align-items:center;justify-content:center;gap:8px}
+.oth{margin:16px 0 8px;font-size:13px;font-weight:700;color:var(--mute)}

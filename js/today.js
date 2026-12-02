@@ -33,7 +33,8 @@ window.K = window.K || {};
     const today = C.ymd(), ms = S.menus;
     const doneToday = S.sessions.filter(s => s.date === today && s.status === 'done' && K.hasDone(s));
     const wk = K.week();
-    let h = `<header class="top g"><div class="date"><span>${K.dateJP(today)}</span>${ms.length ? `<button class="wk" data-cal>${K.ring(wk.cnt, wk.goal, 20)}今週 <b>${wk.cnt}</b>/${wk.goal}回${wk.streak ? `・${wk.streak}週連続` : ''}</button>` : ''}</div><h1>${ms.length ? 'どれを始める？' : 'まずメニューを作ろう'}</h1></header><div class="scr g">`;
+    const head = `<header class="top g"><div class="date"><span>${K.dateJP(today)}</span>${ms.length ? `<button class="wk" data-cal>${K.ring(wk.cnt, wk.goal, 20)}今週 <b>${wk.cnt}</b>/${wk.goal}回</button>` : ''}</div><h1>`;
+    let h1 = 'まずメニューを作ろう', h = '';
     if (!ms.length) {
       h += `<p class="lead">「胸の日」のように、よくやる種目の組み合わせを保存しておくと、ワンタップで始められます。</p>
         <div class="card"><div class="hh"><b>ひな形から作る</b></div><p class="note">${K.TEMPLATES.map(t => esc(t.name)).join('・')}の3つ。種目はあとで自由に変えられます</p><button class="go" data-tpl>${I.check}3つまとめて作る</button></div>
@@ -45,16 +46,30 @@ window.K = window.K || {};
       const all = C.pick(ms, S.sessions, id => { const e = S.ex.get(id); return e ? e.part : ''; }, today);
       const list = all.filter(x => ok(x.m)).concat(all.filter(x => !ok(x.m)));
       const { rec, rest } = C.recOf(list, ok, doneToday.length);
-      h += `<p class="lead">${rest ? 'どのメニューも昨日か今日やったばかりです。休むのもトレーニングのうちです' : '押すとすぐ記録が始まります'}</p>` + list.map(({ m, md, pgap }, i) => {
+      /* 今日まだ記録していなければ、一番上を「今日は◯◯」と大きく出す。
+         どれも最近やったばかりで、休んでも連続が切れない時は「休んでもOK」とし、大きく勧めない */
+      const ds = K.days(), canRest = rest && ds.n > 0 && ds.left > 0, hero = rec || (rest && !canRest);
+      h += chainCard(ds);
+      if (rest) h += `<p class="lead">どのメニューも最近やったばかりです。${canRest ? `今日は休んでも連続は途切れません（今週あと${ds.left}日）` : '今日は軽めにしておきましょう'}</p>`;
+      h1 = canRest ? '今日は休んでもOK' : hero ? '今日は' + esc(list[0].m.name) : doneToday.length ? '今日もおつかれさま' : 'どれを始める？';
+      h += list.map(({ m, md, pgap }, i) => {
         const names = m.ex.map(id => S.ex.get(id)).filter(e => e && !e.deleted).map(e => e.name);
         const pn = K.P[m.part] || '', ago = md ? C.dayDiff(md, today) : null, top = rec && i === 0;
         const when = C.whenText(pn, ago, pgap, top);
-        return `<button class="card mcard${top ? ' next' : ''}" ${names.length ? 'data-start' : 'data-medit'}="${m.id}"><div class="hh"><b>${esc(m.name)}<span class="pill">${pn}</span></b><span class="stb">${names.length ? '始める' : '種目を足す'}${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${top ? 'おすすめ・' : ''}${when}</p></button>`;
+        if (hero && i === 0) return `<button class="card mcard hero" data-start="${esc(m.id)}"><div class="hh">${pn ? `<span class="pill">${pn}</span>` : ''}<span class="ml">${top ? 'おすすめ・' : ''}${when}</span></div><p class="mx">${esc(names.join('・'))}</p><span class="go">${I.check}始める</span></button>` + (list.length > 1 ? '<p class="oth">ほかのメニュー</p>' : '');
+        return `<button class="card mcard" ${names.length ? 'data-start' : 'data-medit'}="${esc(m.id)}"><div class="hh"><b>${esc(m.name)}<span class="pill">${pn}</span></b><span class="stb">${names.length ? '始める' : '種目を足す'}${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${when}</p></button>`;
       }).join('');
       h += K.bw.quick() + K.lv.card();
       if (doneToday.length) h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p>`;
     }
-    $('#s-today').innerHTML = h + '</div>';
+    $('#s-today').innerHTML = head + h1 + '</h1></header><div class="scr g">' + h + '</div>';
+  }
+  /* 毎日の連続カード：大きな日数・今週の月〜日の印・一言 */
+  function chainCard(ds) {
+    const [msg, sub] = C.chainText(ds), W = '月火水木金土日';
+    const NM = { done: 'やった', rest: '休み', today: '今日・まだ', miss: 'やっていない', fut: 'これから' };
+    const dots = ds.days.map((st, i) => `<li class="${st}" aria-label="${W[i]} ${NM[st]}"><i>${st === 'done' ? I.check : st === 'rest' ? '休' : st === 'miss' ? '−' : ''}</i><span>${W[i]}</span></li>`).join('');
+    return `<div class="card chain"><div class="chh">${ds.n ? `<b class="chn">${ds.n}<small>日連続</small></b>` : ''}<span class="chm">${msg}</span></div><ol class="dots">${dots}</ol><p class="chs">${sub}</p></div>`;
   }
 
   function makeTemplates() {
@@ -112,13 +127,13 @@ window.K = window.K || {};
     }).join('');
     const ats = s.items.flatMap(it => it.sets.filter(x => x.done && x.at).map(x => x.at));
     const min = ats.length ? Math.max(1, Math.round((Math.max(...ats) - s.startedAt) / 60000)) : 0;
-    const wk = K.week();
+    const wk = K.week(), dn = K.days().n;
     const st = (v, u, l) => `<div><b>${v}<small>${u}</small></b><span>${l}</span></div>`;
     $('#s-today').innerHTML = `<header class="top g"><div class="date"><span>${K.dateJP(s.date)}・${esc(s.name)}</span></div><h1>おつかれさまでした</h1></header><div class="scr g">
       <div class="stats">${st(min, '分', 'かかった時間')}${st(exN, '種目', 'やった種目')}${st(sets, 'セット', '本番セット')}${vol ? st(f(Math.round(vol)), 'kg', '総重量') : ''}</div>
       ${K.lv.sumCard(s, vol)}
       ${prs ? `<div class="card prsum"><b>自己ベスト ${prs}回</b><span>記録を更新しました</span></div>` : ''}
-      <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`}${wk.streak ? `・<span class="nw">${wk.streak}週連続</span>` : ''}</span></div>
+      <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`}${dn > 1 ? `・<span class="nw">${dn}日連続</span>` : ''}</span></div>
       <div class="card"><ul class="hl">${rows}</ul></div>
       <button class="go" data-sumx>閉じる</button><button class="sec quiet" data-resum>記録を再開する</button></div>`;
     K.lv.grow(s, vol);

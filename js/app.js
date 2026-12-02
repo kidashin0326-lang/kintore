@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.18';
+  K.VER = '1.0.19';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,6 +47,8 @@ window.K = window.K || {};
   K.hasRec = exId => S.sessions.some(s => s.items.some(it => it.ex === exId && it.sets.some(x => x.done)));
   /* 週の目標：今週の日数と連続週数 */
   K.week = () => K.coach.weekStats(S.sessions.filter(K.hasDone).map(s => s.date), S.meta.settings.weekGoal || 3, K.coach.ymd());
+  /* 毎日の連続（休みは週1日まで途切れない） */
+  K.days = () => K.coach.dayStreak(S.sessions.filter(K.hasDone).map(s => s.date), K.coach.ymd());
   /* 達成リング（c＝回数、g＝目標、px＝大きさ） */
   K.ring = (c, g, px) => {
     const r = 15.5, L = 2 * Math.PI * r, p = Math.min(1, g ? c / g : 0);
