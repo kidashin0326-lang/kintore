@@ -151,7 +151,7 @@ window.K = window.K || {};
     }
     const goal = wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`;
     $('#s-cal').innerHTML = `<header class="top g"><div class="date"><span></span></div><h1>カレンダー</h1></header><div class="scr g">
-      <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${goal}${wk.streak ? `・${wk.streak}週連続` : ''}</span><button class="mg" data-goset>目標を変える</button></div>
+      <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${goal}${wk.streak ? `・<span class="nw">${wk.streak}週連続</span>` : ''}</span><button class="mg" data-goset>目標を変える</button></div>
       <div class="card cal"><div class="calh"><button class="ib" data-mv="-1" aria-label="前の月">‹</button><b>${calY}年${calM + 1}月</b><button class="ib" data-mv="1" aria-label="次の月"${isNow ? ' disabled' : ''}>›</button></div>
       <div class="cg cw">${'月火水木金土日'.split('').map(w => `<span>${w}</span>`).join('')}</div><div class="cg">${cells}</div>
       <p class="note">${inMonth ? `この月は${inMonth}日。印の文字は部位、押すとその日の記録が開きます` : 'この月の記録はまだありません'}</p></div>

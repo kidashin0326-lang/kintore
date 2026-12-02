@@ -107,7 +107,7 @@ window.K = window.K || {};
       <div class="stats">${st(min, '分', 'かかった時間')}${st(exN, '種目', 'やった種目')}${st(sets, 'セット', '本番セット')}${vol ? st(f(Math.round(vol)), 'kg', '総重量') : ''}</div>
       ${K.lv.sumCard(s, vol)}
       ${prs ? `<div class="card prsum"><b>自己ベスト ${prs}回</b><span>記録を更新しました</span></div>` : ''}
-      <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`}${wk.streak ? `・${wk.streak}週連続` : ''}</span></div>
+      <div class="card wkc">${K.ring(wk.cnt, wk.goal, 44)}<span><b>今週 ${wk.cnt} / ${wk.goal}回</b>${wk.cnt >= wk.goal ? '今週の目標を達成しました' : `目標まであと${wk.goal - wk.cnt}回`}${wk.streak ? `・<span class="nw">${wk.streak}週連続</span>` : ''}</span></div>
       <div class="card"><ul class="hl">${rows}</ul></div>
       <button class="go" data-sumx>閉じる</button></div>`;
     K.lv.grow(s, vol);
@@ -146,7 +146,7 @@ window.K = window.K || {};
     const hist = C.histOf(it.ex, S.sessions, s.id);
     const tg = k === 'w' ? (ex.target || (it.sets.find(x => x.tg) || {}).tg || null) : null;
     h += `<p class="coach c-${c.t}">${I[c.t]}<span><b>${CT[c.t]}</b>${esc(c.m)}</span></p>`;
-    h += `<div class="lastr"><span>${c.last ? '前回 ' + esc(c.last) : '前回の記録なし'}</span>${k === 'w' && tg ? `<span class="tgr">目標<button class="tgb" data-tg="-1" aria-label="目標回数を減らす">−</button><b>${tg}回</b><button class="tgb" data-tg="1" aria-label="目標回数を増やす">＋</button></span>` : ''}</div><ol class="sets">`;
+    h += `<div class="lastr"><span>${c.last ? '前回 ' + c.last.split(' / ').map(g => `<span class="nw">${esc(g)}</span>`).join(' / ') : '前回の記録なし'}</span>${k === 'w' && tg ? `<span class="tgr">目標<button class="tgb" data-tg="-1" aria-label="目標回数を減らす">−</button><b>${tg}回</b><button class="tgb" data-tg="1" aria-label="目標回数を増やす">＋</button></span>` : ''}</div><ol class="sets">`;
     h += it.sets.map((x, j) => {
       let mark = '';
       if (x.done && !x.wu) {

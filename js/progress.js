@@ -37,7 +37,7 @@ window.K = window.K || {};
     h += ids.map(id => {
       const ex = exOf(id), k = C.kindOf(ex), P = series(id), a = P[0], z = P[P.length - 1], u = C.U[k];
       return `<button class="card mcard pgi" data-pe="${esc(id)}"><div class="hh"><b>${esc(ex.name)}</b><span class="pill">${K.P[ex.part] || ''}</span></div>
-        <div class="pgv"><b>${f(z.v)}<small>${u}</small></b><span>前回 ${K.dateJP(z.d)}・${P.length}日分</span><i>${P.length > 1 ? `最初から ${sgn(C.r2(z.v - a.v), u)}` : ''}</i>${K.I.go}</div></button>`;
+        <div class="pgv"><b>${f(z.v)}<small>${u}</small></b><span><span class="nw">前回 ${K.dateJP(z.d)}</span>・<span class="nw">${P.length}日分</span></span><i>${P.length > 1 ? `最初から ${sgn(C.r2(z.v - a.v), u)}` : ''}</i>${K.I.go}</div></button>`;
     }).join('');
     $('#s-hist').innerHTML = h + '</div>';
     const sc = $('#s-hist .scr'); if (sc) sc.scrollTop = o.top;

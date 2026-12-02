@@ -47,8 +47,10 @@ h1{margin:4px 0 8px;font-size:24px;line-height:1.15;font-weight:700}
 .coach svg{width:18px;height:18px;color:var(--pri)}
 .coach b{font-size:13px;color:var(--pri);margin-right:6px}
 .coach.c-keep svg,.coach.c-keep b,.coach.c-down svg,.coach.c-down b,.coach.c-new svg,.coach.c-new b{color:var(--ink)}
-.lastr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 16px 4px;font-size:13px;color:var(--mute)}
-.tgr{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lastr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 16px 4px;font-size:13px;color:var(--mute)}
+.lastr>span:first-child{flex:1 1 120px}
+.tgr{display:flex;align-items:center;gap:4px;white-space:nowrap;margin-left:auto}
+.nw{white-space:nowrap}
 .tgr b{font:600 15px var(--num);color:var(--ink);min-width:40px;text-align:center}
 .tgb{width:44px;height:44px;border-radius:var(--rs);background:var(--card2);border:1px solid var(--edge);font-size:17px}
 .sets{list-style:none;margin:0;padding:0 8px 4px}
@@ -151,6 +153,7 @@ h1{margin:4px 0 8px;font-size:24px;line-height:1.15;font-weight:700}
 .pill.live{background:var(--pri);color:var(--pri-ink)}
 .hl{list-style:none;margin:0;padding:0;font-size:15px}
 .hl li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid var(--line)}
+.hl:first-child li:first-child{border-top:0}
 .hl span:last-child{font-family:var(--num);font-weight:600;color:var(--mute);text-align:right}
 .tot{margin-top:4px;font-size:13px;color:var(--mute)}
 .tot b{font:700 17px var(--num);color:var(--ink)}
