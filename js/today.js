@@ -96,7 +96,7 @@ window.K = window.K || {};
   }
   function finish() {
     const s = ses(); if (!s) return;
-    clearTimeout(saveT); stopTick(); K.wake(false);
+    clearTimeout(saveT); stopTick(); K.wake(false); K.snd.stop();
     s.restEnd = 0; S.cur = null;
     if (!K.hasDone(s)) {
       S.sessions.splice(S.sessions.indexOf(s), 1); K.delSes(s.id); render();
@@ -297,7 +297,7 @@ window.K = window.K || {};
     el.classList.remove('rst'); el.classList.add('rov'); lab.textContent = '休憩おわり';
   }
   function stopTick() { clearInterval(tmr); tmr = 0; ticking = false; }
-  function endRest() { const s = ses(); s.restEnd = 0; stopTick(); save(); panel(); }
+  function endRest() { const s = ses(); s.restEnd = 0; K.snd.stop(); stopTick(); save(); panel(); }
 
   /* 数字を変える */
   function cur() { const s = ses(), it = s && s.items[s.cur]; if (!it) return {}; const a = act(it); return { s, it, x: a >= 0 ? it.sets[a] : null, a }; }
@@ -343,6 +343,7 @@ window.K = window.K || {};
     const all = allDone(s);
     s.restTot = (S.meta.settings.restSec || 90) * 1000;
     s.restEnd = all ? 0 : Date.now() + s.restTot;
+    K.snd.rest(all ? 0 : s.restTot);
     stopTick(); save();
     const after = () => {
       draw();
@@ -350,7 +351,7 @@ window.K = window.K || {};
       K.toast(`${ex.name}の${lbl(it, a)}を記録`, () => {
         if (ses() !== s) return;
         x.done = 0; delete x.at; if (setTg) { ex.target = null; K.saveEx(ex); tgNew.forEach(y => { delete y.tg; }); }
-        s.restEnd = 0; s.cur = ci; save(); draw();
+        s.restEnd = 0; K.snd.stop(); s.cur = ci; save(); draw();
       });
     };
     drawList();
@@ -524,7 +525,7 @@ window.K = window.K || {};
       if (b.dataset.offmenu != null) { toggleMenuOff(+b.dataset.offmenu); drawList(); return; }
       if (b.classList.contains('pm')) { if (ev.detail === 0) bump(b.dataset.k, +b.dataset.d, !!b.closest('#edw')); return; }
       if (b.id === 'go') { complete(); return; }
-      if (b.id === 'plus') { s.restEnd += 30000; s.restTot += 30000; save(); tick(); return; }
+      if (b.id === 'plus') { s.restEnd += 30000; s.restTot += 30000; K.snd.rest(s.restEnd - Date.now()); save(); tick(); return; }
       if (b.id === 'skip' || b.id === 'resume') { endRest(); return; }
       if (b.dataset.next != null) { const n = nextIdx(s); if (n >= 0) { s.cur = n; save(); draw(); } return; }
       if (b.dataset.tg) { setTarget(+b.dataset.tg); return; }

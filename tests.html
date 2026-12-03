@@ -11,7 +11,7 @@
 <p id="sum"></p>
 <ol id="out"></ol>
 <script>/* 毎回新しく読む（?t= が無いとオフライン用の保存分の古いコードでテストしてしまう） */
-['catalog', 'coach', 'level', 'read'].forEach(n => document.write(`<script src="js/${n}.js?t=${Date.now()}"><\/script>`));</script>
+['catalog', 'coach', 'level', 'read', 'sound'].forEach(n => document.write(`<script src="js/${n}.js?t=${Date.now()}"><\/script>`));</script>
 <script>
 const C = K.coach, res = [];
 const eq = (name, got, want) => res.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got, want });
@@ -204,6 +204,15 @@ eq('読みもの：同じ曜日だけ開いても全部の記事が回ってく�
   eq('読みもの：調べた年月の表示', K.rd.asOf({ d: '2026-12' }), '2026年12月時点の情報');
   eq('読みもの：足した種目のやり方が引ける', K.rd.tipOf(rdEx[0][0]), rdEx[0][5]);
   eq('読みもの：ほかの種目にはやり方を出さない', K.rd.tipOf('bench'), '');
+}
+{ /* 画面が消えても鳴らす音声ファイル */
+  const SR = K.snd.SR, w = K.snd.wav(1000), v = new DataView(w), u = new Uint8Array(w, 44), hd = String.fromCharCode.apply(null, new Uint8Array(w, 0, 4)) + String.fromCharCode.apply(null, new Uint8Array(w, 8, 4));
+  eq('休憩の音：WAV形式の頭', hd, 'RIFFWAVE');
+  eq('休憩の音：長さ＝休憩＋音のぶん', u.length, SR + Math.round(K.snd.TAIL * SR));
+  eq('休憩の音：中身の長さの記録が合う', v.getUint32(40, true), u.length);
+  eq('休憩の音：休憩のあいだは無音', Array.prototype.every.call(u.subarray(0, SR), x => x === 128), true);
+  eq('休憩の音：休憩が終わると音が入る', Array.prototype.some.call(u.subarray(SR, SR + 1440), x => x !== 128), true);
+  eq('休憩の音：2回の音の間は無音', Array.prototype.every.call(u.subarray(SR + 1460, SR + 1980), x => x === 128), true);
 }
 const ng = res.filter(r => !r.ok);
 document.getElementById('sum').innerHTML = ng.length ? `<span class="ng">${ng.length}件 失敗</span> / ${res.length}件` : `<span class="ok">全${res.length}件 合格</span>`;

@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.22';
+  K.VER = '1.0.23';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,7 @@ window.K = window.K || {};
 
   /* 画面の状態。保存庫の中身を起動時に全部読んでここに持つ */
   const S = K.S = {
-    meta: { settings: { restSec: 90, weekGoal: 3 }, backupAt: null },
+    meta: { settings: { restSec: 90, weekGoal: 3, bgSound: false }, backupAt: null },
     ex: new Map(), menus: [], sessions: [], cur: null, tab: 'today'
   };
 
@@ -79,7 +79,7 @@ window.K = window.K || {};
   K.audio = () => { try { if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); } if (ac && ac.state !== 'running') ac.resume(); } catch (_) { } };
   K.beep = () => {
     try {
-      if (!ac) return; const t = ac.currentTime;
+      if (!ac || (K.snd && K.snd.covers())) return; const t = ac.currentTime;
       [0, .25].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.3, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .18); o.start(t + d); o.stop(t + d + .2); });
     } catch (_) { }
   };
