@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.23';
+  K.VER = '1.0.24';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -81,6 +81,19 @@ window.K = window.K || {};
     try {
       if (!ac || (K.snd && K.snd.covers())) return; const t = ac.currentTime;
       [0, .25].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.3, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .18); o.start(t + d); o.stop(t + d + .2); });
+    } catch (_) { }
+  };
+
+  /* 完了の音（ド・ミ・ソ・高いド） */
+  K.fanfare = () => {
+    try {
+      if (!ac) return; const t = ac.currentTime + .05;
+      [523.25, 659.25, 783.99, 1046.5].forEach((fq, i) => {
+        const d = i * .11, len = i === 3 ? .5 : .16, o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'triangle'; o.frequency.value = fq; o.connect(g); g.connect(ac.destination);
+        g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.25, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + len);
+        o.start(t + d); o.stop(t + d + len + .05);
+      });
     } catch (_) { }
   };
 

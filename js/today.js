@@ -11,6 +11,7 @@ window.K = window.K || {};
   let tabT = 0, tw = 0; /* 他のタブにいる間の休憩表示。tw＝0:見ていない 1:休憩中 2:音を鳴らした */
   let tgU = null; /* 目標回数の「元に戻す」用 */
   let sumId = null; /* まとめを出している回のid */
+  let fxNext = null; /* 次にまとめを出す時に完了の演出を出す（演出のあとに呼ぶ処理） */
   let ed = null;    /* 直しているセット { it, x }（番号でなく物で持つ。消えたら閉じる） */
 
   const ses = () => S.cur;
@@ -103,8 +104,11 @@ window.K = window.K || {};
       K.toast('記録なしで閉じました', () => { if (S.cur) return; s.status = 'open'; S.sessions.push(s); S.cur = s; K.saveSes(s); K.wake(true); render(); });
       return;
     }
-    s.status = 'done'; s.endedAt = Date.now(); K.saveSes(s); sumId = s.id; render();
-    K.toast('記録しました', () => { if (S.cur) return; sumId = null; s.status = 'open'; s.endedAt = 0; S.cur = s; K.saveSes(s); K.wake(true); if (S.tab === 'today') render(); });
+    s.status = 'done'; s.endedAt = Date.now(); K.saveSes(s); sumId = s.id; K.audio();
+    /* 「元に戻す」は演出が終わってから出す（演出中に消えてしまわないように） */
+    fxNext = () => K.toast('記録しました', () => { if (S.cur) return; sumId = null; s.status = 'open'; s.endedAt = 0; S.cur = s; K.saveSes(s); K.wake(true); if (S.tab === 'today') render(); });
+    render();
+    if (fxNext) { const fn = fxNext; fxNext = null; fn(); }
   }
 
   /* まとめから、終えた回の記録を続ける（「おわる」の押し間違い用） */
@@ -116,6 +120,7 @@ window.K = window.K || {};
   /* ---------- 終わった時のまとめ ---------- */
   function renderSum(s) {
     stopTick(); K.wake(false);
+    const fx = fxNext; fxNext = null;
     let sets = 0, vol = 0, prs = 0, exN = 0;
     const rows = s.items.map(it => {
       const ex = exOf(it), k = C.kindOf(ex), w = C.work(it.sets); if (!w.length) return '';
@@ -129,7 +134,7 @@ window.K = window.K || {};
     const min = ats.length ? Math.max(1, Math.round((Math.max(...ats) - s.startedAt) / 60000)) : 0;
     const wk = K.week(), dn = K.days().n;
     const st = (v, u, l) => `<div><b>${v}<small>${u}</small></b><span>${l}</span></div>`;
-    $('#s-today').innerHTML = `<header class="top g"><div class="date"><span>${K.dateJP(s.date)}・${esc(s.name)}</span></div><h1>おつかれさまでした</h1></header><div class="scr g">
+    $('#s-today').innerHTML = `<header class="top g"><div class="date"><span>${K.dateJP(s.date)}・${esc(s.name)}</span></div><h1>おつかれさまでした</h1></header><div class="scr g${fx ? ' sumw' : ''}" id="sumscr">
       <div class="stats">${st(min, '分', 'かかった時間')}${st(exN, '種目', 'やった種目')}${st(sets, 'セット', '本番セット')}${vol ? st(f(Math.round(vol)), 'kg', '総重量') : ''}</div>
       ${K.lv.sumCard(s, vol)}
       ${prs ? `<div class="card prsum"><b>自己ベスト ${prs}回</b><span>記録を更新しました</span></div>` : ''}
@@ -137,7 +142,44 @@ window.K = window.K || {};
       <div class="card"><ul class="hl">${rows}</ul></div>
       <button class="sec aib" data-ai="${esc(s.id)}">この回をAIトレーナーに見てもらう${I.go}</button>
       <button class="go" data-sumx>閉じる</button><button class="sec quiet" data-resum>記録を再開する</button></div>`;
-    K.lv.grow(s, vol);
+    if (!fx) { K.lv.grow(s, vol); return; }
+    celebrate({ vol, sets, prs, wk }, () => {
+      const sc = $('#sumscr'); if (sc) { sc.classList.remove('sumw'); sc.classList.add('sumin'); }
+      K.lv.grow(s, vol); fx();
+    });
+  }
+
+  /* ---------- 完了の演出（約2.6秒・タップで閉じる） ---------- */
+  function celebrate(d, cb) {
+    const o = $('#fin'), red = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const big = d.vol ? { v: Math.round(d.vol), u: 'kg', l: '今日の総重量' } : { v: d.sets, u: 'セット', l: '今日の本番セット' };
+    const subs = [d.wk.cnt === d.wk.goal ? '<b class="fg">今週の目標を達成！</b>' : `今週 ${d.wk.cnt} / ${d.wk.goal}回`];
+    if (d.prs) subs.push(`<b class="fp">自己ベスト ${d.prs}回</b>`);
+    /* 紙吹雪。自己ベストの日だけ自己ベストの色もまぜる */
+    const cols = d.prs ? ['pri', 'prc', 'ink'] : ['pri', 'ink'];
+    let cf = '';
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 130;
+      cf += `<i class="c ${cols[i % cols.length]}" style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r - 30)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * .15).toFixed(2)}s"></i>`;
+    }
+    o.innerHTML = `<div class="in"><div class="burst"><span class="rg"></span><span class="rg r2"></span>${cf}</div><svg class="ck" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg><div class="k">トレーニング完了</div><div class="big"><span id="finv">${red ? f(big.v) : 0}</span><small>${big.u}</small></div><div class="l">${big.l}</div><div class="sub">${subs.join('<span class="dot">・</span>')}</div></div>`;
+    o.hidden = false; o.classList.remove('play', 'out'); void o.offsetWidth; o.classList.add('play');
+    K.fanfare();
+    let done = false;
+    /* 数字を0から数え上げる */
+    if (!red) {
+      const el = $('#finv'), t0 = performance.now() + 450;
+      const step = now => { if (done) return; const p = Math.min(1, Math.max(0, (now - t0) / 900)), e = 1 - Math.pow(1 - p, 3); el.textContent = f(Math.round(big.v * e)); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }
+    const t0 = Date.now();
+    const close = () => {
+      if (done) return; done = true; clearTimeout(tm);
+      o.classList.add('out'); setTimeout(() => { o.hidden = true; o.innerHTML = ''; o.classList.remove('play', 'out'); }, red ? 0 : 300);
+      cb();
+    };
+    o.onclick = () => { if (Date.now() - t0 > 400) close(); };
+    const tm = setTimeout(close, 2600);
   }
 
   /* ---------- 記録 ---------- */
