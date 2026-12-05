@@ -505,6 +505,18 @@ button:active:not(:disabled){opacity:.7}
 #aiw .sheet{max-height:calc(100% - env(safe-area-inset-top,0px) - 24px);overflow-y:auto} /* 小さい画面でキーボードが出ても上が切れない。上は時計の下にもぐらないよう空ける */
 .aim:empty{display:none}
 .aim{margin:8px 0 0;color:var(--ink)}
+.aiin{width:100%}
+.aii{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.aii>div{flex:1;min-width:0}
+.aii b{display:block;font-size:15px}
+.aii span{display:block;font-size:12px;color:var(--mute)}
+.aii .sel{flex:none;max-width:42%}
+.aick{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--edge);background:var(--card2);color:transparent;display:grid;place-items:center}
+.aick svg{width:22px;height:22px}
+.aick[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+.aick:disabled{opacity:.4}
+#ai-list{margin-top:8px}
+#ai-list .qh{margin-top:8px}
 a.go{text-decoration:none}
 
 /* v1.0.21 読みもの（コラム・話題の種目） */

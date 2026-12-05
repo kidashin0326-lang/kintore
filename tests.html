@@ -11,7 +11,7 @@
 <p id="sum"></p>
 <ol id="out"></ol>
 <script>/* 毎回新しく読む（?t= が無いとオフライン用の保存分の古いコードでテストしてしまう） */
-['catalog', 'coach', 'level', 'read', 'sound'].forEach(n => document.write(`<script src="js/${n}.js?t=${Date.now()}"><\/script>`));</script>
+['catalog', 'coach', 'level', 'read', 'sound', 'ai'].forEach(n => document.write(`<script src="js/${n}.js?t=${Date.now()}"><\/script>`));</script>
 <script>
 const C = K.coach, res = [];
 const eq = (name, got, want) => res.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got, want });
@@ -213,6 +213,23 @@ eq('読みもの：同じ曜日だけ開いても全部の記事が回ってく�
   eq('休憩の音：休憩のあいだは無音', Array.prototype.every.call(u.subarray(0, SR), x => x === 128), true);
   eq('休憩の音：休憩が終わると音が入る', Array.prototype.some.call(u.subarray(SR, SR + 1440), x => x !== 128), true);
   eq('休憩の音：2回の音の間は無音', Array.prototype.every.call(u.subarray(SR + 1460, SR + 1980), x => x === 128), true);
+}
+{ /* AIの答えから種目を読み取る */
+  const ms = [{ id: 'm1', name: '胸の日', part: 'chest', ex: ['bench'] }, { id: 'm2', name: '背中の日', part: 'back', ex: ['lat_pd'] }];
+  const ex = K.CAT.map(K.exFromCat), rd = []; K.RD.forEach(a => (a.ex || []).forEach(y => rd.push(y)));
+  const P = t => K.ai.parse(t, ms, ex, rd);
+  const a = P('胸はよく伸びています。\n・胸の日｜ダンベルフライ｜ダンベル\nこれは関係ない行\n【アプリに入れる種目】\n・胸の日｜ダンベルフライ｜ダンベル\n・背中の日｜フェイスプル｜マシン\n- 背中の日 | けんすい | 自重');
+  eq('AIの答え：見出しのあとだけ読む', a.length, 3);
+  eq('AIの答え：今ある種目につながる', [a[0].exId, a[0].menuId, a[0].src], ['db_fly', 'm1', 'have']);
+  eq('AIの答え：知らない種目は新しく作る', [a[1].name, a[1].ty, a[1].src, a[1].menuId], ['フェイスプル', 'mc', 'new', 'm2']);
+  eq('AIの答え：ひらがなでも種目が分かる', [a[2].exId, a[2].menuId], ['chinup', 'm2']);
+  const b = P('【アプリに入れる種目】\n| メニュー名 | 種目名 | 記録のしかた |\n|---|---|---|\n| 胸 | ディップス | 自重 |\n| 脚の日 | ワンハンドロウ | ダンベル |\n\n【ほかに】\n・胸の日｜プランク｜時間');
+  eq('AIの答え：表の形・見出し行と区切り線は読まない・次の見出しで終わり', b.map(x => x.name), ['ディップス', 'ワンハンドロウ']);
+  eq('AIの答え：メニュー名が一部だけでも合わせる', b[0].menuId, 'm1');
+  eq('AIの答え：無いメニューは種目の部位で選ぶ', b[1].menuId, 'm2');
+  eq('AIの答え：同じものは1つにまとめる', P('【アプリに入れる種目】\n・胸の日｜ダンベルフライ｜ダンベル\n・胸の日｜だんべる ふらい｜ダンベル').length, 1);
+  eq('AIの答え：種目が無ければ空', P('今日はよくできました。').length, 0);
+  eq('AIの答え：コラムの種目につながる', (x => [x.src, x.ty])(P(`【アプリに入れる種目】\n・背中の日｜${rd[0][1]}｜マシン`)[0]), ['rd', rd[0][3]]);
 }
 const ng = res.filter(r => !r.ok);
 document.getElementById('sum').innerHTML = ng.length ? `<span class="ng">${ng.length}件 失敗</span> / ${res.length}件` : `<span class="ok">全${res.length}件 合格</span>`;
