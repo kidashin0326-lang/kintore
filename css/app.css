@@ -10,7 +10,9 @@
           副  .sec（横いっぱい）/ .mg（小さい）/ .pm・.tgb（±）/ .chip・.ty（選ぶ）＝ --card2 の塗り＋ --edge の枠
           文字 .bk / .rm / .wk / .bwm / .danger など＝枠なし。消す・やめる系は薄い文字（--mute）で目立たせない
    押す所 最小44pt、主なボタン56pt
-   数字の書体 Barlow Condensed は fonts/ に置いたら @font-face を足す（無い間は端末の文字） */
+   数字の書体 Barlow Condensed（fonts/ に同梱・SIL OFL 1.1。太さは600と700だけ） */
+@font-face{font-family:'Barlow Condensed';src:url(../fonts/BarlowCondensed-SemiBold.ttf) format('truetype');font-weight:500 600;font-display:swap}
+@font-face{font-family:'Barlow Condensed';src:url(../fonts/BarlowCondensed-Bold.ttf) format('truetype');font-weight:700 900;font-display:swap}
 :root{color-scheme:dark;
   --bg:#060912;--card:#0D1321;--card2:#141C2E;--line:#1F2A42;--edge:#5A6680;--tag:#26365A;
   --ink:#EAF2FF;--mute:#93A0B8;--pri:#3DEBFF;--pri-ink:#03121A;--pr:#FFB23F;

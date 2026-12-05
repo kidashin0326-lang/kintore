@@ -13,7 +13,9 @@ window.K = window.K || {};
 
   /* 1回分の総重量（ウォームアップ・自重・時間・距離は入らない。数字でない値は0として足す） */
   const kOf = id => { const ex = S.ex.get(id); return ex ? C.kindOf(ex) : ''; };
-  const volOf = (s, k = kOf) => s.items.reduce((t, it) => k(it.ex) === 'w' ? C.r2(t + C.work(it.sets).reduce((a, x) => a + (+x.w || 0) * (+x.r || 0), 0)) : t, 0);
+  /* ダンベルは1本分の重さで記録するので、持ち上げた重さは2本分（×2） */
+  const pairOf = id => { const ex = K.S && K.S.ex.get(id); return ex && ex.type === 'db' ? 2 : 1; };
+  const volOf = (s, k = kOf, m = pairOf) => s.items.reduce((t, it) => k(it.ex) === 'w' ? C.r2(t + C.work(it.sets).reduce((a, x) => a + (+x.w || 0) * (+x.r || 0), 0) * m(it.ex)) : t, 0);
   /* 累計（excludeId の回は除く） */
   const total = excludeId => S.sessions.reduce((t, s) => s.id !== excludeId && K.hasDone(s) ? C.r2(t + volOf(s)) : t, 0);
   /* 重さの書き方：先に丸めてから、1トン未満は kg、それ以上はトン（小数1桁） */
@@ -37,7 +39,7 @@ window.K = window.K || {};
     }).join('');
     return `<div class="card lvc"><button class="lvb" data-lv aria-expanded="false" aria-controls="lvx">${head(lv, titleOf(lv), kg ? `累計 ${amt(kg)}` : 'バーベル・ダンベル・マシンの種目を記録すると経験値がたまります', K.I.go)}${bar(pct(kg))}</button>
       <div id="lvx" hidden>${foot(kg)}<ul class="lvx">${ladder}</ul>
-      <p class="note">経験値は、バーベル・ダンベル・マシンの種目で持ち上げた重さの合計（重さ×回数）です。ウォームアップと、自重・時間・距離の種目は入りません。</p></div></div>`;
+      <p class="note">経験値は、バーベル・ダンベル・マシンの種目で持ち上げた重さの合計（重さ×回数。ダンベルは2本分）です。ウォームアップと、自重・時間・距離の種目は入りません。</p></div></div>`;
   }
   function toggle() {
     open = !open; const x = $('#lvx'), b = document.querySelector('[data-lv]');

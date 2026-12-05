@@ -135,11 +135,11 @@ window.K = window.K || {};
     const rows = s.items.map(it => {
       const ex = exOf(it), k = C.kindOf(ex), w = C.work(it.sets); if (!w.length) return '';
       exN++; sets += w.length;
-      if (k === 'w') vol += w.reduce((a, x) => a + x.w * x.r, 0);
       const hist = C.histOf(it.ex, S.sessions, s.id);
       it.sets.forEach((x, j) => { if (x.done && !x.wu && C.prCheck(ex, hist, it.sets.slice(0, j), x)) prs++; });
       return `<li><span>${esc(ex.name)}</span><span>${esc(C.setsText(k, w))}</span></li>`;
     }).join('');
+    vol = K.lv.volOf(s); /* ダンベルは2本分 */
     const ats = s.items.flatMap(it => it.sets.filter(x => x.done && x.at).map(x => x.at));
     const min = ats.length ? Math.max(1, Math.round((Math.max(...ats) - s.startedAt) / 60000)) : 0;
     const wk = K.week(), dn = K.days().n;
@@ -267,9 +267,9 @@ window.K = window.K || {};
   /* 下のパネル：入力 / 休憩 / 休憩おわり / 全部おわり */
   const W = v => (String(v).length || 1) + .2 + 'ch';
   /* 数字の入力欄。pre＝'in'（下のパネル）か 'ed'（セットを直すシート） */
-  function inputs(x, k, pre) {
+  function inputs(x, k, pre, db) {
     const st = (q, v, u, name) => stepper(q, v, u, name, pre);
-    return k === 'w' ? st('w', f(x.w), 'kg', '重さ') + st('r', x.r, '回', '回数') : k === 'b' ? st('r', x.r, '回', '回数') : k === 't' ? st('s', x.s, '秒', '秒数') : st('km', f(x.km), 'km', '距離');
+    return k === 'w' ? st('w', f(x.w), 'kg', db ? '1本' : '重さ') + st('r', x.r, '回', '回数') : k === 'b' ? st('r', x.r, '回', '回数') : k === 't' ? st('s', x.s, '秒', '秒数') : st('km', f(x.km), 'km', '距離');
   }
   function stepper(k, v, u, name, pre) {
     return `<div class="stp"><span class="stl">${name}</span><button class="pm" data-k="${k}" data-d="-1" aria-label="${name}を減らす">−</button><label class="num"><input id="${pre}-${k}" data-k="${k}" inputmode="${k === 'w' || k === 'km' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" value="${v}" style="width:${W(v)}" aria-label="${name}"><small>${u}</small></label><button class="pm" data-k="${k}" data-d="1" aria-label="${name}を増やす">+</button></div>`;
@@ -294,7 +294,7 @@ window.K = window.K || {};
       K.placeToast(); return;
     }
     const x = it.sets[a], k = kOf(it);
-    p.innerHTML = `<div class="ph"><b>${esc(exOf(it).name)}</b><span>${lblN(it, a)}</span></div>` + inputs(x, k, 'in') + `<button class="go" id="go">${I.check}セット完了</button>`;
+    p.innerHTML = `<div class="ph"><b>${esc(exOf(it).name)}</b><span>${lblN(it, a)}</span></div>` + inputs(x, k, 'in', exOf(it).type === 'db') + `<button class="go" id="go">${I.check}セット完了</button>`;
     K.placeToast();
   }
   function nextDesc() {
@@ -304,7 +304,7 @@ window.K = window.K || {};
   /* 休憩中も次のセットの数字を直せる（次のセット＝今の種目の次の未完了セット） */
   function nextEdit() {
     const { it, x, a } = cur(); if (!x) return '';
-    return `<div class="nx">次：<b>${esc(exOf(it).name)}</b>・${lbl(it, a)}</div><div class="sm">${inputs(x, kOf(it), 'in')}</div>`;
+    return `<div class="nx">次：<b>${esc(exOf(it).name)}</b>・${lbl(it, a)}</div><div class="sm">${inputs(x, kOf(it), 'in', exOf(it).type === 'db')}</div>`;
   }
   /* 休憩中でも、次のセットをそのまま記録できるボタン */
   function goBtn() { const { it, x, a } = cur(); return x ? `<button class="go" id="go">${I.check}${lbl(it, a)} 完了</button>` : ''; }
@@ -524,7 +524,7 @@ window.K = window.K || {};
     K.hideToast(); /* 「元に戻す」がシートに重なって押し間違えないように */
     closeEd(); ed = { it, x };
     const w = document.createElement('div'); w.className = 'shade'; w.id = 'edw';
-    w.innerHTML = `<div class="sheet edsh g" role="dialog" aria-modal="true" aria-label="セットを直す"><div class="ph"><b>${esc(exOf(it).name)}</b><span>${lbl(it, j)}${x.done ? '・記録済み' : ''}</span></div>${inputs(x, kOf(it), 'ed')}<div class="rb${x.done ? '' : ' one'}">${x.done ? '<button class="sec" data-edun>未完了に戻す</button>' : ''}<button class="sec" data-eddel${it.sets.length < 2 ? ' disabled' : ''}>このセットを消す</button></div><button class="go" data-edx>${I.check}OK</button></div>`;
+    w.innerHTML = `<div class="sheet edsh g" role="dialog" aria-modal="true" aria-label="セットを直す"><div class="ph"><b>${esc(exOf(it).name)}</b><span>${lbl(it, j)}${x.done ? '・記録済み' : ''}</span></div>${inputs(x, kOf(it), 'ed', exOf(it).type === 'db')}<div class="rb${x.done ? '' : ' one'}">${x.done ? '<button class="sec" data-edun>未完了に戻す</button>' : ''}<button class="sec" data-eddel${it.sets.length < 2 ? ' disabled' : ''}>このセットを消す</button></div><button class="go" data-edx>${I.check}OK</button></div>`;
     $('#s-today').appendChild(w);
   }
   function closeEd() { ed = null; const w = $('#edw'); if (w) w.remove(); }

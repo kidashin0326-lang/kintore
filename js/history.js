@@ -11,7 +11,7 @@ window.K = window.K || {};
   const flush = () => { clearTimeout(hT); hT = 0; const s = hS; hS = null; if (s && S.sessions.includes(s)) K.saveSes(s); };
   const put = (x, k, v) => { const cl = (lo, n) => Math.min(C.LIM[k], Math.max(lo, n)); if (k === 'w') x.w = cl(0, C.r2(v)); else if (k === 'km') x.km = cl(.01, C.r2(v)); else if (k === 'r') x.r = cl(1, Math.round(v)); else x.s = cl(1, Math.round(v)); };
   const doneItems = s => s.items.filter(it => it.sets.some(x => x.done));
-  const vol = s => s.items.reduce((t, it) => kOf(it.ex) === 'w' ? t + C.work(it.sets).reduce((a, x) => a + x.w * x.r, 0) : t, 0);
+  const vol = s => K.lv.volOf(s); /* ダンベルは2本分 */
   const list = () => S.sessions.filter(s => s.status === 'open' || K.hasDone(s)).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.startedAt - a.startedAt);
 
   function render() {
