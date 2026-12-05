@@ -7,7 +7,7 @@ window.K = window.K || {};
     return {
       app: 'kintore', schema: K.db.SCHEMA, ver: K.VER, exportedAt: new Date().toISOString(),
       data: {
-        meta: [{ k: 'settings', v: S.meta.settings }, { k: 'backupAt', v: S.meta.backupAt }, { k: 'bw', v: S.meta.bw || [] }],
+        meta: [{ k: 'settings', v: S.meta.settings }, { k: 'backupAt', v: S.meta.backupAt }, { k: 'bw', v: S.meta.bw || [] }, { k: 'rdSeen', v: S.meta.rdSeen || {} }],
         exercises: [...S.ex.values()], menus: S.menus, sessions: S.sessions
       }
     };

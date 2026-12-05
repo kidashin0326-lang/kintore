@@ -2,7 +2,7 @@
 window.K = window.K || {};
 (() => {
   /* 版番号。上げる時は index.html の ?v= と sw.js の VER も同じにする */
-  K.VER = '1.0.25';
+  K.VER = '1.0.26';
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,6 +19,7 @@ window.K = window.K || {};
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
     pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
     go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
     warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>'
   };
 
@@ -79,7 +80,9 @@ window.K = window.K || {};
   K.audio = () => { try { if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); } if (ac && ac.state !== 'running') ac.resume(); } catch (_) { } };
   K.beep = () => {
     try {
-      if (!ac || (K.snd && K.snd.covers())) return; const t = ac.currentTime;
+      if (!ac || (K.snd && K.snd.covers())) return;
+      if (ac.state !== 'running') ac.resume(); /* 裏から戻った直後は止まっていることがある */
+      const t = ac.currentTime;
       [0, .25].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.3, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .18); o.start(t + d); o.stop(t + d + .2); });
     } catch (_) { }
   };
@@ -151,7 +154,9 @@ window.K = window.K || {};
   async function boot() {
     try { await K.db.open(); }
     catch (e) { document.body.innerHTML = `<p style="padding:24px">保存庫を開けませんでした。<br>${esc(e.message || e)}</p>`; return; }
-    const [meta, exs, menus, sessions] = await Promise.all(K.db.STORES.map(s => K.db.all(s)));
+    let meta, exs, menus, sessions;
+    try { [meta, exs, menus, sessions] = await Promise.all(K.db.STORES.map(s => K.db.all(s))); }
+    catch (e) { document.body.innerHTML = `<p style="padding:24px">記録を読み込めませんでした。アプリを閉じて開き直してください。<br>${esc((e && e.message) || e)}</p>`; return; }
     meta.forEach(r => { if (r.k === 'settings') Object.assign(S.meta.settings, r.v); else S.meta[r.k] = r.v; });
     exs.forEach(e => S.ex.set(e.id, e));
     /* 定番の種目で、まだ入っていないものを足す（はじめての起動・定番が増えた時） */

@@ -44,5 +44,5 @@ window.K = window.K || {};
   /* グラフの期間（体重・種目で共通） */
   K.RANGES = [['1m', '1か月', 30], ['3m', '3か月', 91], ['1y', '1年', 365], ['all', '全部', 0]];
   K.rangeFrom = (key, first) => { const r = K.RANGES.find(x => x[0] === key) || K.RANGES[3]; return r[2] ? C.ymd(new Date(Date.now() - (r[2] - 1) * 864e5)) : first; };
-  K.rangeSeg = (attr, sel) => `<div class="seg" role="group" aria-label="グラフの期間">${K.RANGES.map(([k, n]) => `<button data-${attr}="${k}"${k === sel ? ' aria-pressed="true"' : ''}>${n}</button>`).join('')}</div>`;
+  K.rangeSeg = (attr, sel) => `<div class="seg" role="group" aria-label="グラフの期間">${K.RANGES.map(([k, n]) => `<button data-${attr}="${k}" aria-pressed="${k === sel}">${n}</button>`).join('')}</div>`;
 })();

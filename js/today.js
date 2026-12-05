@@ -13,6 +13,10 @@ window.K = window.K || {};
   let sumId = null; /* まとめを出している回のid */
   let fxNext = null; /* 次にまとめを出す時に完了の演出を出す（演出のあとに呼ぶ処理） */
   let ed = null;    /* 直しているセット { it, x }（番号でなく物で持つ。消えたら閉じる） */
+  let vw = '';      /* 今出している画面（start / ses / sum）。メニュー選びを描き直す時に、スクロールの位置を残すため */
+  let endArm = 0, endT = 0; /* 上の「おわる」の1回目を押した時刻（残りがある時は2回押しで終わる） */
+  const quick = () => { if (Date.now() - goAt < 700) return true; goAt = Date.now(); return false; }; /* 画面が変わるボタンの2度押しよけ */
+  const SM = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
   const ses = () => S.cur;
   const exOf = it => S.ex.get(it.ex) || { id: it.ex, name: '（消えた種目）', type: 'bw', part: 'core' };
@@ -31,6 +35,7 @@ window.K = window.K || {};
   /* ---------- メニューを選ぶ ---------- */
   function renderStart() {
     stopTick(); K.wake(false);
+    const old = vw === 'start' && $('#s-today .scr'), keep = old ? old.scrollTop : 0; vw = 'start';
     const today = C.ymd(), ms = S.menus;
     const doneToday = S.sessions.filter(s => s.date === today && s.status === 'done' && K.hasDone(s));
     const wk = K.week();
@@ -61,9 +66,14 @@ window.K = window.K || {};
         return `<button class="card mcard" ${names.length ? 'data-start' : 'data-medit'}="${esc(m.id)}"><div class="hh"><b>${esc(m.name)}<span class="pill">${pn}</span></b><span class="stb">${names.length ? '始める' : '種目を足す'}${I.go}</span></div><p class="mx">${names.length ? esc(names.join('・')) : '種目がありません'}</p><p class="ml">${when}</p></button>`;
       }).join('');
       h += `<button class="sec aib" data-ai>AIトレーナーに相談${I.go}</button>` + K.bw.quick() + K.lv.card() + K.rd.card();
-      if (doneToday.length) h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p>`;
+      if (doneToday.length) {
+        /* 「おわる」を押し間違えた時のために、今日の最後の回を続けられるように */
+        const last = doneToday.reduce((a, s) => (s.endedAt || 0) > (a.endedAt || 0) ? s : a);
+        h += `<p class="sub2">今日は ${doneToday.map(s => esc(s.name)).join('・')} を記録しました。履歴から見直せます。</p><button class="sec quiet" data-cont="${esc(last.id)}">${esc(last.name)}の記録を続ける</button>`;
+      }
     }
     $('#s-today').innerHTML = head + h1 + '</h1></header><div class="scr g">' + h + '</div>';
+    if (keep) $('#s-today .scr').scrollTop = keep;
   }
   /* 毎日の連続カード：大きな日数・今週の月〜日の印・一言 */
   function chainCard(ds) {
@@ -112,14 +122,14 @@ window.K = window.K || {};
   }
 
   /* まとめから、終えた回の記録を続ける（「おわる」の押し間違い用） */
-  function resume() {
-    const s = sumId && S.sessions.find(x => x.id === sumId); if (!s || ses()) return;
+  function resume(id) {
+    const s = (id || sumId) && S.sessions.find(x => x.id === (id || sumId)); if (!s || ses()) return;
     sumId = null; s.status = 'open'; s.endedAt = 0; s.lastAt = Date.now(); S.cur = s; K.saveSes(s); K.audio(); K.wake(true); render();
   }
 
   /* ---------- 終わった時のまとめ ---------- */
   function renderSum(s) {
-    stopTick(); K.wake(false);
+    stopTick(); K.wake(false); vw = 'sum';
     const fx = fxNext; fxNext = null;
     let sets = 0, vol = 0, prs = 0, exN = 0;
     const rows = s.items.map(it => {
@@ -184,7 +194,7 @@ window.K = window.K || {};
 
   /* ---------- 記録 ---------- */
   function renderSession() {
-    const s = ses();
+    const s = ses(); vw = 'ses'; endArm = 0;
     shown = ''; jump = true;
     $('#s-today').innerHTML = `<header class="top slim g"><div class="date"><span>${K.dateJP(s.date)}</span><button class="endb" id="endb">おわる</button></div><h1>${esc(s.name)}</h1><div class="prog"><div class="bar"><i id="pbar"></i></div><span id="prog"></span></div></header><div class="scr g" id="list"></div><div class="panel g" id="panel"></div>`;
     draw();
@@ -203,7 +213,7 @@ window.K = window.K || {};
   function showCur(s) {
     const L = $('#list'), w = L && L.querySelector(`.exw[data-w="${s.cur}"]`), j = jump; jump = false; if (!w) return;
     const y = s.items.findIndex(x => !x.off) === s.cur ? 0 : L.scrollTop + w.getBoundingClientRect().top - L.getBoundingClientRect().top - 8;
-    L.scrollTo({ top: Math.max(0, y), behavior: j ? 'auto' : 'smooth' });
+    L.scrollTo({ top: Math.max(0, y), behavior: j ? 'auto' : SM() });
   }
   /* 今の種目が外れていたら、残りのある種目へ */
   function fixCur(s) {
@@ -240,7 +250,7 @@ window.K = window.K || {};
   const tipSeen = () => !!S.meta.settings.tip1;
   function tipCard() {
     if (tipSeen()) return '';
-    return `<div class="card tip"><b>使い方</b><ul><li>数字は「−」「＋」か、数字を押して直接入力</li><li>下の「セット完了」で記録 → 休憩タイマーが始まります</li><li>セットの数字（鉛筆の印）を押すと、記録した後でも直せます</li><li>種目名を押すと、その種目に切り替え</li><li>左に払うと、その種目を今日は外せます</li></ul><button class="mg" data-tipok>わかった</button></div>`;
+    return `<div class="card tip"><b>使い方</b><ul><li>数字は「−」「＋」か、数字を押して直接入力</li><li>下の「セット完了」で記録 → 休憩タイマーが始まります</li><li>セットの数字（鉛筆の印）を押すと、記録した後でも直せます</li><li>種目名を押すと、その種目に切り替え</li><li>種目を左にスワイプすると、今日は外せます</li></ul><button class="mg" data-tipok>わかった</button></div>`;
   }
   function drawList() {
     const s = ses(); swOpen = null;
@@ -323,7 +333,8 @@ window.K = window.K || {};
     }
     /* 数字を打っている間は描き直さない（キーボードが閉じるため）。打ち終わったら切り替える */
     const ae = document.activeElement, typing = ae && ae.tagName === 'INPUT' && ae.dataset.k && $('#panel').contains(ae);
-    if (ticking) { if (typing) { const rt = $('#rt'); if (rt) rt.textContent = '0:00'; return; } overPanel(true); return; }
+    /* 裏から戻った時など、終わってから3秒より後に気づいた時は鳴らさない（遅れて鳴る・2回鳴るのを防ぐ） */
+    if (ticking) { if (typing) { const rt = $('#rt'); if (rt) rt.textContent = '0:00'; return; } overPanel(left > -3000); return; }
     const o = $('#ot'); if (o) o.textContent = '+' + mmss(Math.floor(-left / 1000));
     else overPanel(false);
   }
@@ -414,7 +425,7 @@ window.K = window.K || {};
     const c = s.items[s.cur]; if (!c || c.off || act(c) < 0) s.cur = i;
     save(); draw();
     const w = document.querySelector(`#list .exw[data-w="${i}"]`);
-    if (w) { w.classList.add('hi'); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    if (w) { w.classList.add('hi'); w.scrollIntoView({ block: 'nearest', behavior: SM() }); }
   }
   /* 「次回の〇〇からも外す」：メニューから抜く／元の位置へ戻す */
   function toggleMenuOff(i) {
@@ -446,7 +457,7 @@ window.K = window.K || {};
     let toMenu = false;
     if (keep && m && !m.ex.includes(exId)) { m.ex.push(exId); K.saveMenu(m); toMenu = true; }
     save(); draw();
-    const w = document.querySelector(`#list .exw[data-w="${i}"]`); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const w = document.querySelector(`#list .exw[data-w="${i}"]`); if (w) w.scrollIntoView({ block: 'nearest', behavior: SM() });
     const ex = S.ex.get(exId);
     K.toast(`${ex.name}を追加${toMenu ? `（次回も${m.name}に）` : ''}`, () => {
       if (ses() !== s) return;
@@ -534,23 +545,35 @@ window.K = window.K || {};
     K.toast(`${exOf(it).name}の${name}を未完了に戻しました`, () => { if (ses() !== s || !it.sets.includes(x)) return; x.done = 1; x.at = at; save(); draw(); });
   }
 
+  /* 上の「おわる」：残りのセットがある時は、1回目で「残りnセット。おわる？」と聞き、3秒以内にもう1回押すと終わる */
+  function endTap(b) {
+    const s = ses(), left = live(s).reduce((n, it) => n + it.sets.filter(x => !x.done).length, 0);
+    if (!left) { if (!quick()) finish(); return; }
+    const t = Date.now() - endArm;
+    if (t < 500) return; /* すばやい2度押しは聞き直しのまま */
+    if (t < 3000) { endArm = 0; clearTimeout(endT); finish(); return; }
+    endArm = Date.now(); b.classList.add('arm'); b.textContent = `残り${left}セット。おわる？`;
+    clearTimeout(endT); endT = setTimeout(() => { endArm = 0; const e = $('#endb'); if (e) { e.classList.remove('arm'); e.textContent = 'おわる'; } }, 3000);
+  }
+
   /* ---------- 操作 ---------- */
   function bind() {
     const root = $('#s-today');
     root.addEventListener('click', ev => {
       if (ev.target.id === 'edw') { doneEd(); return; }
       const b = ev.target.closest('button'); if (!b) return;
-      if (b.dataset.tpl != null) { makeTemplates(); return; }
+      if (b.dataset.tpl != null) { if (!quick()) makeTemplates(); return; }
       if (b.dataset.cal != null) { K.go('cal'); return; }
       if (b.dataset.lv != null) { K.lv.toggle(); return; }
       if (b.dataset.bw != null) { K.bw.open(); return; }
       if (b.dataset.ai != null) { K.ai.open(b.dataset.ai || null); return; }
       if (b.dataset.rd) { K.rd.open(b.dataset.rd); return; }
-      if (b.dataset.sumx != null) { sumId = null; render(); return; }
-      if (b.dataset.resum != null) { resume(); return; }
+      if (b.dataset.sumx != null) { if (!quick()) { sumId = null; render(); } return; }
+      if (b.dataset.resum != null) { if (!quick()) resume(); return; }
+      if (b.dataset.cont) { if (!quick()) resume(b.dataset.cont); return; }
       if (b.dataset.medit) { K.go('set'); K.settings.menu(b.dataset.medit); return; }
       if (b.dataset.mine != null) { K.go('set'); K.settings.newMenu(); return; }
-      if (b.dataset.start) { const m = K.menuOf(b.dataset.start); if (m) start(m); return; }
+      if (b.dataset.start) { const m = K.menuOf(b.dataset.start); if (m && !quick()) start(m); return; }
       if (!ses()) return;
       const s = ses();
       if (b.dataset.rm != null) { swOpen = null; slideOut(+b.dataset.rm, b.closest('.exw')); return; }
@@ -559,8 +582,9 @@ window.K = window.K || {};
       if (b.dataset.edun != null) { undoEd(); return; }
       if (Date.now() - swJust < 400 && b.closest('.exw')) return;
       if (b.dataset.ed != null) { openEd(+b.dataset.ed); return; }
-      if (b.id === 'go' || b.dataset.fin != null || b.dataset.next != null) { if (Date.now() - goAt < 700) return; goAt = Date.now(); }
-      if (b.id === 'endb' || b.dataset.fin != null) { finish(); return; }
+      if (b.id === 'go' || b.dataset.fin != null || b.dataset.next != null) { if (quick()) return; }
+      if (b.dataset.fin != null) { finish(); return; }
+      if (b.id === 'endb') { endTap(b); return; }
       if (b.id === 'addex') { openAdd(); return; }
       if (b.dataset.tipok != null) { S.meta.settings.tip1 = 1; K.saveMeta('settings'); const t = b.closest('.tip'); if (t) t.remove(); return; }
       if (b.dataset.back != null) { restore(+b.dataset.back); return; }

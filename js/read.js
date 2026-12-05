@@ -12,7 +12,7 @@ window.K = window.K || {};
         'HYROXは、1kmのランニングと種目を交互に8回くり返す大会です。',
         '参加した人は、2023〜24年の約17万5千人から、2024〜25年には65万人以上に増えたそうです。',
         '大会では、ローイング1,000m・ファーマーズキャリー200m・サンドバッグランジ100m・ウォールボール100回などを行います。重さは部門で変わります。',
-        '下の種目はふだんのジムでも練習できます。「＋種目に足す」を押すと種目一覧に入ります。トレーニング中の「＋種目を追加」や、設定でメニューを開いて「種目を入れる」から選べます。'
+        '下の種目はふだんのジムでも練習できます。「＋種目一覧に追加」を押すと種目一覧に入ります。トレーニング中や、設定でメニューを開いて「＋種目を追加」から選べます。'
       ],
       ex: [
         ['tr_farmers', 'ファーマーズキャリー', 'core', 'db', '', '重いダンベルを両手に下げて歩く。重さは片手分、回数の欄には往復の数（1往復の距離は毎回同じに）'],
@@ -93,7 +93,7 @@ window.K = window.K || {};
   const exRow = x => {
     const ty = K.TY[x[3]].n;
     return `<div class="rdx"><div><b>${esc(x[1])}</b><span class="pill">${esc(K.P[x[2]])}・${esc(ty)}</span><p class="mx">${esc(x[5])}</p></div>`
-      + (!has(x[0], x[1]) ? `<button class="sec" data-rdadd="${esc(x[0])}">＋種目に足す</button>`
+      + (!has(x[0], x[1]) ? `<button class="sec" data-rdadd="${esc(x[0])}">＋種目一覧に追加</button>`
         : added.has(x[0]) ? `<span class="rdin">${K.I.check}足しました<button class="rdun" data-rdun="${esc(x[0])}">取り消す</button></span>` : `<span class="rdin">${K.I.check}入っています</span>`) + '</div>';
   };
   function html(a) {

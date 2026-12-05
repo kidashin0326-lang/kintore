@@ -1,5 +1,5 @@
 /* オフライン用の仕組み。版を上げる時は js/app.js の K.VER・index.html の ?v= と同じにする */
-const VER = '1.0.25';
+const VER = '1.0.26';
 const CACHE = 'kintore-' + VER;
 const Q = '?v=' + VER;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './css/app.css' + Q]
@@ -15,16 +15,12 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  /* アプリ本体のページはネット優先（更新を早く届ける）。3秒つながらないか圏外なら保存した分 */
+  /* アプリ本体のページは保存した分を先に使う（ページとJSの版が必ずそろう＝電波が悪くても真っ白にならない）。
+     新しい版は、裏で取り込みが終わると app.js が読み直して入れ替える。保存した分が無い時だけネット */
   if (r.mode === 'navigate') {
     const u = r.url.split(/[?#]/)[0], scope = self.registration.scope;
     if (u !== scope && u !== scope + 'index.html') return; /* テストページなどは触らない */
-    const net = fetch(r).then(res => {
-      if (res.ok) return res; /* 保存し直さない（JSと版がずれないよう、ページは取り込み時の分だけ） */
-      return caches.match('./index.html').then(h => h || res); /* エラーのページより保存した分 */
-    });
-    const late = new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match('./index.html')).then(h => h || net);
-    e.respondWith(Promise.race([net.catch(() => caches.match('./index.html')), late]).then(res => res || caches.match('./index.html')).catch(() => caches.match('./index.html')));
+    e.respondWith(caches.open(CACHE).then(c => c.match('./index.html')).then(h => h || fetch(r)));
     return;
   }
   e.respondWith(caches.match(r).then(h => h || fetch(r).then(res => {

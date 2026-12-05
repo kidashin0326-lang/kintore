@@ -3,6 +3,7 @@ window.K = window.K || {};
 (() => {
   const S = K.S, $ = K.$, esc = K.esc, I = K.I;
   let o = null; /* 開いている間の状態 */
+  let nmT = 0;  /* 種目名の保存待ち */
 
   /* ひらがな→カタカナ、空白・中黒を無視 */
   const norm = s => String(s || '').replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[\s・　]/g, '').toLowerCase();
@@ -93,7 +94,8 @@ window.K = window.K || {};
 
   function onClick(ev) {
     if (!o) return;
-    if (ev.target === $('#shade')) { close(); return; }
+    /* 新しい種目の名前を打ちかけの時は、暗い所を押しても閉じない */
+    if (ev.target === $('#shade')) { if (!(o.view === 'new' && (o.name || '').trim())) close(); return; }
     const b = ev.target.closest('button'); if (!b || !$('#sheet').contains(b)) return;
     const a = b.dataset.sh;
     if (a === 'close') { close(); return; }
@@ -123,12 +125,13 @@ window.K = window.K || {};
     $('#shade').addEventListener('input', ev => {
       if (!o) return; const t = ev.target;
       if (t.id === 'shq') { o.q = t.value; list(); return; }
+      if (t.id === 'en') { const e = S.ex.get(o.id), v = t.value.trim(); if (e && v && v !== e.name) { e.name = v; clearTimeout(nmT); nmT = setTimeout(() => K.saveEx(e), 400); } return; } /* 打つたびに（閉じても消えない） */
       if (t.id === 'nn') { o.name = t.value; if (!o.tyT) { o.ty = guess(t.value); pressed('types', 'ty', o.ty); } updCreate(); return; }
     });
     $('#shade').addEventListener('change', ev => {
       if (!o || ev.target.id !== 'en') return;
       const e = S.ex.get(o.id), v = ev.target.value.trim();
-      if (e && v && v !== e.name) { e.name = v; K.saveEx(e); } else if (e) ev.target.value = e.name;
+      clearTimeout(nmT); if (e && v) { e.name = v; K.saveEx(e); } else if (e) ev.target.value = e.name;
     });
     document.addEventListener('keydown', ev => {
       if (ev.key === 'Escape' && o) close();

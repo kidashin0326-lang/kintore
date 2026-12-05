@@ -116,17 +116,22 @@ window.K = window.K || {};
 
   /* 答えの文から種目を読み取る（画面に触らない＝テストできる）。menus＝メニュー、exs＝今ある種目、rd＝コラムの種目 [id,名前,部位,記録のしかた…] */
   function parse(text, menus, exs, rd) {
-    const lines = String(text || '').split(/\r?\n/), at = lines.findIndex(l => l.indexOf(HEAD) >= 0);
+    /* 行の頭が「【アプリに入れる種目】」の見出しの、最後の1つから読む。見出しが無ければ何も読まない（表や重さを種目と取り違えないように） */
+    const lines = String(text || '').split(/\r?\n/), clean = l => l.replace(/[*`#>]/g, '').trim();
+    let at = -1; lines.forEach((l, i) => { if (clean(l).indexOf('【' + HEAD + '】') === 0) at = i; });
     const out = [], seen = {};
-    for (const raw of at >= 0 ? lines.slice(at + 1) : lines) {
-      const l = raw.replace(/[*`#>]/g, '').trim();
-      if (at >= 0 && /^【/.test(l) && out.length) break;            /* 次の見出しで終わり */
+    if (at < 0) return out;
+    for (const raw of lines.slice(at + 1)) {
+      const l = clean(raw);
+      if (/^【/.test(l)) break;                                      /* 次の見出しで終わり */
       const p = l.replace(/^([・\-•●]|\d+[.)．、])\s*/, '').split(/[｜|]/).map(x => x.trim()).filter(x => x);
       if (p.length < 2 || p.some(x => /^[-:：ー－]+$/.test(x))) continue;  /* 表の区切り線 */
       const three = p.length >= 3, mn = three ? p[0] : '', name = three ? p[1] : p[0], tw = three ? p[2] : p[1];
       if (/^種目(名)?$/.test(name) || /^メニュー(名)?$/.test(mn)) continue; /* 表の見出し・お願いの見本 */
-      const e = exs.find(x => !x.deleted && (nm(x.name) === nm(name) || (x.yomi && nm(x.yomi) === nm(name)))) || exs.find(x => nm(x.name) === nm(name));
-      const c = e ? null : rd.find(y => nm(y[1]) === nm(name)) || null;
+      let e = exs.find(x => !x.deleted && (nm(x.name) === nm(name) || (x.yomi && nm(x.yomi) === nm(name)))) || exs.find(x => nm(x.name) === nm(name)) || null;
+      let c = e ? null : rd.find(y => nm(y[1]) === nm(name)) || null;
+      if (c) { const o = exs.find(x => x.id === c[0]); if (o) { e = o; c = null; } } /* コラムから足して名前を変えた種目は、今の種目のまま使う */
+      if (!e && !c && !tyOf(tw)) continue;                           /* 知らない名前で、記録のしかたも読めない行は種目と見なさない */
       const part = e ? e.part : c ? c[2] : '';
       const m = menus.find(x => nm(x.name) === nm(mn)) || (mn ? menus.find(x => nm(x.name).indexOf(nm(mn)) >= 0 || nm(mn).indexOf(nm(x.name)) >= 0) : null)
         || (part ? menus.find(x => x.part === part) : null) || menus[0] || null;
@@ -171,6 +176,7 @@ window.K = window.K || {};
       const m = K.menuOf(x.menuId); if (!x.on || inMenu(x) || !m) return;
       let e = x.exId ? S.ex.get(x.exId) : null;
       if (!e) e = [...S.ex.values()].find(y => nm(y.name) === nm(x.name)) || null; /* 同じ回で先に作った種目 */
+      if (!e && x.cand) e = S.ex.get(x.cand[0]) || null;               /* 同じidの種目が既にあれば上書きしない */
       if (!e && x.cand) { e = K.exFromCat(x.cand); e.deleted = true; S.ex.set(e.id, e); }
       if (!e) { const t = K.TY[x.ty]; e = { id: K.rid('c'), name: x.name, part: K.P[m.part] ? m.part : 'chest', type: x.ty, yomi: '', step: t.step || null, target: null, deleted: true, custom: true }; S.ex.set(e.id, e); }
       if (e.deleted) { e.deleted = false; K.saveEx(e); made.push(e); }

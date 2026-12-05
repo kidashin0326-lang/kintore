@@ -42,7 +42,7 @@ window.K = window.K || {};
     const live = m.ex.map((id, i) => [S.ex.get(id), i]).filter(([e]) => e && !e.deleted);
     let h = `<header class="top g"><div class="date"><button class="bk" data-back>‹ 設定</button><span></span></div><h1>${esc(m.name)}</h1></header><div class="scr g">`;
     h += `<div class="card"><label class="qh" for="mname">名前</label><input class="fld" id="mname" value="${esc(m.name)}" autocomplete="off" enterkeyhint="done"><div class="qh">部位（おすすめの判定と、種目を追加するときに最初に出る部位）</div><div class="chips wrap" id="mpart">${Object.keys(K.P).map(k => `<button class="chip" data-mp="${k}" aria-pressed="${k === m.part}">${K.P[k]}</button>`).join('')}</div></div>`;
-    h += `<div class="card"><div class="hh"><b>種目と順番</b></div>${live.length ? live.map(([e, i], n) => `<div class="mrow"><span>${esc(e.name)}<small>${K.TY[e.type].n}</small></span><button class="ib" data-up="${i}"${n === 0 ? ' disabled' : ''} aria-label="上へ">${UP}</button><button class="ib" data-dn="${i}"${n === live.length - 1 ? ' disabled' : ''} aria-label="下へ">${DN}</button><button class="ib" data-out="${i}" aria-label="メニューから外す">${I.rm}</button></div>`).join('') : '<p class="note">まだ種目がありません</p>'}</div><button class="addex" data-addm>${I.plus}種目を入れる</button>`;
+    h += `<div class="card"><div class="hh"><b>種目と順番</b></div>${live.length ? live.map(([e, i], n) => `<div class="mrow"><span>${esc(e.name)}<small>${K.TY[e.type].n}</small></span><button class="ib" data-up="${i}"${n === 0 ? ' disabled' : ''} aria-label="上へ">${UP}</button><button class="ib" data-dn="${i}"${n === live.length - 1 ? ' disabled' : ''} aria-label="下へ">${DN}</button><button class="ib" data-out="${i}" aria-label="メニューから外す">${I.rm}</button></div>`).join('') : '<p class="note">まだ種目がありません</p>'}</div><button class="addex" data-addm>${I.plus}種目を追加</button>`;
     h += `<button class="danger" data-delmenu>このメニューを消す</button><p class="note" style="margin-top:8px">メニューを消しても、これまでの記録は消えません。</p></div>`;
     $('#s-set').innerHTML = h;
   }
@@ -133,6 +133,14 @@ window.K = window.K || {};
         const m = K.menuOf(mid), v = t.value.trim(); if (!m) return;
         if (v) { m.name = v; K.saveMenu(m); const h = root.querySelector('h1'); if (h) h.textContent = v; } else t.value = m.name;
       }
+    });
+    /* メニュー名は打つたびに（「完了」を押さずにほかを押しても消えない） */
+    let nT = 0;
+    root.addEventListener('input', ev => {
+      if (ev.target.id !== 'mname') return;
+      const m = K.menuOf(mid), v = ev.target.value.trim(); if (!m || !v) return;
+      m.name = v; const h = root.querySelector('h1'); if (h) h.textContent = v;
+      clearTimeout(nT); nT = setTimeout(() => K.saveMenu(m), 400);
     });
     root.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'mname') ev.target.blur(); });
   });

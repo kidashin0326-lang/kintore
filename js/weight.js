@@ -51,7 +51,7 @@ window.K = window.K || {};
     $('#bww [data-bwdel]').hidden = !cur;
   }
   function bump(dir) {
-    const i = $('#bw-kg'), n = kgOf(i.value), base = n == null ? (list().length ? list()[list().length - 1].kg : null) : n;
+    const i = $('#bw-kg'); if (!i) return; const n = kgOf(i.value), base = n == null ? (list().length ? list()[list().length - 1].kg : null) : n;
     if (base == null) { i.focus(); return; }
     i.value = k1(Math.min(MAX, Math.max(MIN, Math.round((base + dir * .1) * 10) / 10)));
   }
@@ -70,11 +70,18 @@ window.K = window.K || {};
   document.addEventListener('click', ev => {
     const w = $('#bww'); if (!w) return;
     const b = ev.target.closest('button'); if (!b || !w.contains(b)) return;
-    if (b.dataset.bwd) { bump(+b.dataset.bwd); return; }
+    if (b.dataset.bwd) { if (ev.detail === 0) bump(+b.dataset.bwd); return; } /* 指で押した時は下の pointerdown で数える */
     if (b.dataset.bwok != null) { ok(); return; }
     if (b.dataset.bwx != null) { close(); return; }
     if (b.dataset.bwdel != null) { const di = $('#bw-d'), d = di && di.value ? dateOf(di.value) : sh || C.ymd(); close(); if (get(d)) remove(d); }
   });
+  /* ±：押すと1回、長押しで連続（今日の画面と同じ） */
+  let rT = 0, rI = 0; const stopR = () => { clearTimeout(rT); clearInterval(rI); rT = rI = 0; };
+  document.addEventListener('pointerdown', ev => {
+    const b = ev.target.closest('#bww [data-bwd]'); if (!b) return; ev.preventDefault(); stopR();
+    const d = +b.dataset.bwd; bump(d); rT = setTimeout(() => { rI = setInterval(() => bump(d), 90); }, 450);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, stopR));
   document.addEventListener('change', ev => { if (ev.target.id === 'bw-d') dateChanged(ev.target); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'bw-kg') { ev.preventDefault(); ok(); } });
   document.addEventListener('focusin', ev => { const t = ev.target; if (t.id === 'bw-kg') setTimeout(() => { try { t.select(); t.setSelectionRange(0, t.value.length); } catch (_) {} }, 0); });
